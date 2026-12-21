@@ -134,6 +134,11 @@
       cursor: pointer;
     }
 
+    .icon-btn.danger {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(127, 29, 29, 0.65);
+    }
+
     #slots-panel {
       display: flex;
       flex-wrap: wrap;
@@ -272,7 +277,7 @@
 
     .card {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 20px;
@@ -436,9 +441,9 @@
     .btn-sm {
       border: none;
       border-radius: 9px;
-      padding: 8px 11px;
+      padding: 8px 10px;
       font-weight: 900;
-      font-size: 11.5px;
+      font-size: 11px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -501,6 +506,7 @@
         <div class="pill"><div><span class="pill-small">Транспорт</span><span style="font-size:11px;color:#e2e8f0" id="hud-vehicle-label">Пішки</span></div></div>
         <button id="hud-app-badge" class="app-badge bolt" type="button">BOLT</button>
         <button id="btn-garage" class="icon-btn" type="button" title="Гараж">🛠️</button>
+        <button id="btn-end-shift" class="icon-btn danger" type="button" title="Завершити зміну">🏁</button>
         <button id="btn-profile" class="icon-btn" type="button" title="Профіль">👤</button>
         <button id="btn-mute" class="icon-btn" type="button" title="Звук">🔊</button>
       </div>
@@ -526,13 +532,12 @@
 
     <div id="start-overlay" class="overlay">
       <div class="card">
-        <span class="title-badge" id="start-season-badge">Київ • 4400×4400 px</span>
+        <span class="title-badge" id="start-season-badge">Київ • 5600×5600 px</span>
         <div id="start-account-badge" class="guest-badge">⚠️ Гість • прогрес не зберігається</div>
         <h1>Війна Рюкзаків</h1>
         <p class="sub">
-          Велика стилізована карта Києва: <b>Сирець, Дорогожичі, Лук'янівка, Поділ, Оболонь, Центр, Вокзал, Печерськ</b>.
+          Велика карта Києва (<b>5600×5600 px</b>): <b>Сирець, Дорогожичі, Оболонь, Троєщина, Лук'янівка, Поділ, Вокзал, Центр, Печерськ, Дарниця, Голосієво, Позняки</b>.
           Максимум <b>2 замовлення</b> в одній компанії (<b>Bolt Food</b> або <b>Glovo</b>).
-          Оплата залежить від реальної відстані!
         </p>
 
         <div class="stats-grid">
@@ -586,7 +591,7 @@
         <h1>Вхід та Реєстрація</h1>
         <p class="sub">
           Увійдіть через <b>Google</b> або створіть профіль <b>Нікнейм + Пароль</b>.
-          Ваш баланс, рекорд і гараж автоматично зберігаються у хмарі <b>Firebase</b> на всіх пристроях!
+          Ваш баланс, рекорд, транспорт і тюнінг автоматично зберігаються у хмарі <b>Firebase</b>!
         </p>
 
         <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
@@ -648,18 +653,18 @@
       }
 
       const ACCOUNTS_KEY = 'vr_accounts_v2';
-      const WORLD_W = 4400;
-      const WORLD_H = 4400;
+      const WORLD_W = 5600;
+      const WORLD_H = 5600;
       const ROAD_W = 190;
       const SHIFT_DURATION = 150;
       const FUEL_PRICE_PER_PCT = 1;
       const MAX_UPG_LEVEL = 5;
 
-      const ROAD_X = [450, 1000, 1550, 2100, 2650, 3200, 3750];
-      const ROAD_Y = [450, 1000, 1550, 2100, 2650, 3200, 3750];
-      const RIVER_X = 3380;
-      const RIVER_W = 300;
-      const BRIDGES_Y = [1000, 2100, 3200];
+      const ROAD_X = [450, 1050, 1650, 2250, 2850, 3450, 4150, 4750, 5250];
+      const ROAD_Y = [450, 1050, 1650, 2250, 2850, 3450, 4050, 4650, 5200];
+      const RIVER_X = 3650;
+      const RIVER_W = 320;
+      const BRIDGES_Y = [1050, 2250, 3450, 4650];
 
       const VEHICLES = [
         { id: 'foot', name: 'Пішки', price: 0, speed: 185, turboMult: 1.48, radius: 15, resType: 'stamina', resLabel: 'Енергія', resColor: '#22c55e', minDist: 550, maxDist: 1200, payLabel: '41–74 ₴', protect: 0.0, drainMove: 2.2, drainTurbo: 10.5, baseUpgCost: 0, desc: 'Стартовий варіант • маршрути 550–1200 м' },
@@ -711,21 +716,27 @@
       ];
 
       const DISTRICTS = [
-        { name: 'СИРЕЦЬ', x: 725, y: 725 },
-        { name: 'ДОРОГОЖИЧІ', x: 1825, y: 725 },
-        { name: 'ОБОЛОНЬ', x: 2925, y: 725 },
-        { name: 'ЛУК\'ЯНІВКА', x: 1275, y: 1825 },
-        { name: 'ПОДІЛ', x: 2375, y: 1825 },
-        { name: 'ВОКЗАЛ', x: 725, y: 2925 },
-        { name: 'ЦЕНТР', x: 1825, y: 2925 },
-        { name: 'ПЕЧЕРСЬК', x: 2925, y: 2925 }
+        { name: 'СИРЕЦЬ', x: 750, y: 750 },
+        { name: 'ДОРОГОЖИЧІ', x: 1950, y: 750 },
+        { name: 'ОБОЛОНЬ', x: 3150, y: 750 },
+        { name: 'ТРОЄЩИНА', x: 4550, y: 1150 },
+        { name: "ЛУК'ЯНІВКА", x: 1350, y: 1950 },
+        { name: 'ПОДІЛ', x: 2550, y: 1950 },
+        { name: 'ВОКЗАЛ', x: 750, y: 3150 },
+        { name: 'ЦЕНТР', x: 1950, y: 3150 },
+        { name: 'ПЕЧЕРСЬК', x: 3150, y: 3150 },
+        { name: 'ДАРНИЦЯ', x: 4550, y: 2850 },
+        { name: 'ГОЛОСІЄВО', x: 1950, y: 4550 },
+        { name: 'ПОЗНЯКИ', x: 4550, y: 4550 }
       ];
 
       const HUBS = [
-        { x: 1550, y: 1550, name: "McDonald's", icon: 'M', color: '#ffc72c', text: '#da291c', kind: 'charge' },
-        { x: 2650, y: 1550, name: 'KFC', icon: 'K', color: '#e4002b', text: '#ffffff', kind: 'charge' },
-        { x: 1000, y: 2650, name: 'OKKO', icon: '⛽', color: '#16a34a', text: '#ffffff', kind: 'fuel' },
-        { x: 2650, y: 3200, name: 'WOG', icon: '⛽', color: '#0ea5e9', text: '#ffffff', kind: 'fuel' }
+        { x: 1650, y: 1650, name: "McDonald's", icon: 'M', color: '#ffc72c', text: '#da291c', kind: 'charge' },
+        { x: 2850, y: 1650, name: 'KFC', icon: 'K', color: '#e4002b', text: '#ffffff', kind: 'charge' },
+        { x: 4750, y: 2250, name: "McDonald's", icon: 'M', color: '#ffc72c', text: '#da291c', kind: 'charge' },
+        { x: 1050, y: 2850, name: 'OKKO', icon: '⛽', color: '#16a34a', text: '#ffffff', kind: 'fuel' },
+        { x: 2850, y: 3450, name: 'WOG', icon: '⛽', color: '#0ea5e9', text: '#ffffff', kind: 'fuel' },
+        { x: 4750, y: 4050, name: 'OKKO', icon: '⛽', color: '#16a34a', text: '#ffffff', kind: 'fuel' }
       ];
 
       const CLIENT_NAMES = ['Андрій', 'Олена', 'Максим', 'Ірина', 'Дмитро', 'Софія', 'Влад', 'Наталя', 'Тарас', 'Вікторія'];
@@ -804,12 +815,37 @@
           activeVehicle: 'foot',
           shoeLevel: 0,
           coatLevel: 0,
-          vehicleUpgrades: {} // { bike: { speed: 0, grip: 0, eff: 0 }, ... }
+          vehicleUpgrades: {}
         };
       }
 
       let currentUser = null;
       let save = createDefaultProgress('Гість');
+      let tuningVehicleId = null;
+
+      function normalizeSave(raw, fallbackNick = 'Гість') {
+        const base = createDefaultProgress(fallbackNick);
+        if (!raw || typeof raw !== 'object') return base;
+        const owned = Array.isArray(raw.ownedVehicles) ? [...new Set(['foot', ...raw.ownedVehicles])] : ['foot'];
+        const active = owned.includes(raw.activeVehicle) ? raw.activeVehicle : 'foot';
+        const vUp = (raw.vehicleUpgrades && typeof raw.vehicleUpgrades === 'object')
+          ? JSON.parse(JSON.stringify(raw.vehicleUpgrades))
+          : {};
+        return {
+          ...base,
+          nickname: raw.nickname || fallbackNick,
+          balance: Number(raw.balance) || 0,
+          bestShift: Number(raw.bestShift) || 0,
+          totalEarned: Number(raw.totalEarned) || 0,
+          totalOrders: Number(raw.totalOrders) || 0,
+          shiftsCount: Number(raw.shiftsCount) || 0,
+          ownedVehicles: owned,
+          activeVehicle: active,
+          shoeLevel: Number(raw.shoeLevel) || 0,
+          coatLevel: Number(raw.coatLevel) || 0,
+          vehicleUpgrades: vUp
+        };
+      }
 
       function getVehicleUpg(vId) {
         if (!save.vehicleUpgrades || typeof save.vehicleUpgrades !== 'object') {
@@ -913,10 +949,10 @@
           }
         }
 
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 24; i++) {
           const horiz = i % 2 === 0;
-          const x = horiz ? (580 + (i * 157) % 2400) : ROAD_X[i % ROAD_X.length] + ((i % 3) - 1) * 44;
-          const y = horiz ? ROAD_Y[i % ROAD_Y.length] + ((i % 3) - 1) * 44 : (580 + (i * 211) % 3000);
+          const x = horiz ? (580 + (i * 197) % 4200) : ROAD_X[i % ROAD_X.length] + ((i % 3) - 1) * 44;
+          const y = horiz ? ROAD_Y[i % ROAD_Y.length] + ((i % 3) - 1) * 44 : (580 + (i * 251) % 4200);
           if (x > RIVER_X - 40 && x < RIVER_X + RIVER_W + 40) continue;
           HAZARDS.push({ x, y, r: 22, kind: 'pothole' });
         }
@@ -998,6 +1034,7 @@
         slotsPanel: document.getElementById('slots-panel'),
         toast: document.getElementById('toast'),
         garageBtn: document.getElementById('btn-garage'),
+        endShiftBtn: document.getElementById('btn-end-shift'),
         profileBtn: document.getElementById('btn-profile'),
         muteBtn: document.getElementById('btn-mute'),
         touchControls: document.getElementById('touch-controls'),
@@ -1075,8 +1112,8 @@
         spawnTimer: 0,
         hitCooldown: 0,
         shake: 0,
-        player: { x: 1550, y: 1550, vx: 0, vy: 0, angle: 0, activeOrders: [] },
-        cam: { x: 1550, y: 1550 },
+        player: { x: 1650, y: 1650, vx: 0, vy: 0, angle: 0, activeOrders: [] },
+        cam: { x: 1650, y: 1650 },
         orders: [],
         rivals: [],
         scooters: [],
@@ -1159,7 +1196,10 @@
       }
 
       function renderGarage() {
-        const curV = activeVehicle();
+        if (!tuningVehicleId || !save.ownedVehicles.includes(tuningVehicleId)) {
+          tuningVehicleId = save.activeVehicle;
+        }
+        const curV = VEHICLES.find(v => v.id === tuningVehicleId) || activeVehicle();
         ui.shopBank.textContent = `Баланс: ${save.balance} ₴`;
         ui.gearList.innerHTML = '';
         ui.vehicleList.innerHTML = '';
@@ -1247,9 +1287,28 @@
         VEHICLES.forEach(v => {
           const owned = save.ownedVehicles.includes(v.id);
           const eq = save.activeVehicle === v.id;
+          const isTuning = tuningVehicleId === v.id;
           const row = document.createElement('div');
           row.className = 'shop-row' + (eq ? ' active-item' : '');
           row.innerHTML = `<div class="shop-info"><b>${v.name} — ${v.payLabel}</b><span>${v.desc}</span></div>`;
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '4px';
+
+          if (owned && v.id !== 'foot') {
+            const tBtn = document.createElement('button');
+            tBtn.type = 'button';
+            tBtn.className = 'btn-sm ' + (isTuning ? 'btn-active' : 'btn-equip');
+            tBtn.textContent = 'ТЮНІНГ';
+            tBtn.onclick = () => {
+              tuningVehicleId = v.id;
+              sfx.switchApp();
+              renderGarage();
+            };
+            actions.appendChild(tBtn);
+          }
+
           const btn = document.createElement('button');
           btn.type = 'button';
           if (eq) {
@@ -1260,6 +1319,7 @@
             btn.textContent = 'ОБРАТИ';
             btn.onclick = () => {
               save.activeVehicle = v.id;
+              tuningVehicleId = v.id;
               persistIfRegistered();
               sfx.switchApp();
               renderGarage();
@@ -1273,13 +1333,15 @@
               save.balance -= v.price;
               save.ownedVehicles.push(v.id);
               save.activeVehicle = v.id;
+              tuningVehicleId = v.id;
               persistIfRegistered();
               sfx.deliver();
               renderGarage();
               updateStartCard();
             };
           }
-          row.appendChild(btn);
+          actions.appendChild(btn);
+          row.appendChild(actions);
           ui.vehicleList.appendChild(row);
         });
       }
@@ -1310,13 +1372,13 @@
         if (state.orders.length >= 6) return;
         const v = activeVehicle();
         const p = state.player;
-        let ox = 1550, oy = 1550, ok = false;
+        let ox = 1650, oy = 1650, ok = false;
         for (let tries = 0; tries < 25; tries++) {
           const rx = ROAD_X[Math.floor(Math.random() * ROAD_X.length)] + (Math.random() - 0.5) * 90;
           const ry = ROAD_Y[Math.floor(Math.random() * ROAD_Y.length)] + (Math.random() - 0.5) * 90;
           if (!isFreePoint(rx, ry, 24)) continue;
           const d = dist(p.x, p.y, rx, ry);
-          if (d >= 220 && d <= 1600) { ox = rx; oy = ry; ok = true; break; }
+          if (d >= 220 && d <= 2000) { ox = rx; oy = ry; ok = true; break; }
         }
         if (!ok) return;
 
@@ -1343,7 +1405,7 @@
 
       function spawnRivals() {
         state.rivals = [];
-        ['bolt', 'glovo', 'bolt', 'glovo', 'bolt', 'glovo'].forEach((type, i) => {
+        ['bolt', 'glovo', 'bolt', 'glovo', 'bolt', 'glovo', 'bolt', 'glovo'].forEach((type, i) => {
           state.rivals.push({
             x: ROAD_X[i % ROAD_X.length],
             y: ROAD_Y[(i * 2) % ROAD_Y.length],
@@ -1357,10 +1419,10 @@
 
       function spawnScooters() {
         state.scooters = [];
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < 12; i++) {
           const horiz = i % 2 === 0;
-          const x = horiz ? (400 + Math.random() * 2700) : ROAD_X[i % ROAD_X.length] + (Math.random() - 0.5) * 90;
-          const y = horiz ? ROAD_Y[i % ROAD_Y.length] + (Math.random() - 0.5) * 90 : (400 + Math.random() * 3400);
+          const x = horiz ? (450 + Math.random() * 2900) : ROAD_X[i % ROAD_X.length] + (Math.random() - 0.5) * 90;
+          const y = horiz ? ROAD_Y[i % ROAD_Y.length] + (Math.random() - 0.5) * 90 : (450 + Math.random() * 4400);
           const dir = Math.random() < 0.5 ? 1 : -1;
           const speed = 225 + (i % 3) * 42;
           state.scooters.push({
@@ -1391,14 +1453,14 @@
         state.shake = 0;
         state.orders = [];
         state.popups = [];
-        state.player.x = 1550;
-        state.player.y = 1550;
+        state.player.x = 1650;
+        state.player.y = 1650;
         state.player.vx = 0;
         state.player.vy = 0;
         state.player.angle = 0;
         state.player.activeOrders = [];
-        state.cam.x = 1550;
-        state.cam.y = 1550;
+        state.cam.x = 1650;
+        state.cam.y = 1650;
 
         spawnRivals();
         spawnScooters();
@@ -1957,7 +2019,7 @@
               showToast('Такий нікнейм вже зайнято — натисніть «Увійти»');
               return;
             }
-            const progress = { ...save, nickname: nick };
+            const progress = normalizeSave({ ...save, nickname: nick }, nick);
             await ref.set({
               passwordHash: simpleHash(pass),
               provider: 'Нік+Пароль',
@@ -1967,6 +2029,7 @@
             });
             currentUser = { key, nickname: nick, provider: 'Нік+Пароль', isCloud: true };
             save = progress;
+            tuningVehicleId = save.activeVehicle;
             updateStartCard();
             showToast('Акаунт створено у хмарі Firebase! ✅', '#16a34a');
             return;
@@ -1982,12 +2045,13 @@
           passwordHash: simpleHash(pass),
           provider: 'Нік+Пароль',
           nickname: nick,
-          progress: { ...save, nickname: nick },
+          progress: normalizeSave({ ...save, nickname: nick }, nick),
           updatedAt: Date.now()
         };
         saveAccountsDB(db);
         currentUser = { key, nickname: nick, provider: 'Нік+Пароль', isCloud: false };
         save.nickname = nick;
+        tuningVehicleId = save.activeVehicle;
         updateStartCard();
         showToast('Акаунт створено локально (налаштуйте Firestore).', '#ca8a04');
       }
@@ -2008,7 +2072,8 @@
                 return;
               }
               currentUser = { key, nickname: acc.nickname || nick, provider: 'Нік+Пароль', isCloud: true };
-              save = { ...createDefaultProgress(currentUser.nickname), ...(acc.progress || {}) };
+              save = normalizeSave(acc.progress, currentUser.nickname);
+              tuningVehicleId = save.activeVehicle;
               updateStartCard();
               showToast(`З поверненням із хмари, ${save.nickname}! ☁️`, '#16a34a');
               return;
@@ -2025,7 +2090,8 @@
           return;
         }
         currentUser = { key, nickname: acc.nickname || nick, provider: 'Нік+Пароль', isCloud: false };
-        save = { ...createDefaultProgress(currentUser.nickname), ...(acc.progress || {}) };
+        save = normalizeSave(acc.progress, currentUser.nickname);
+        tuningVehicleId = save.activeVehicle;
         updateStartCard();
         showToast(`З поверненням, ${save.nickname}!`, '#16a34a');
       }
@@ -2040,14 +2106,14 @@
           const result = await fbAuth.signInWithPopup(provider);
           const u = result.user;
           const key = 'google_' + u.uid;
-          const nick = (u.displayName || 'Кур\'єр').slice(0, 20);
+          const nick = (u.displayName || "Кур'єр").slice(0, 20);
           const ref = fbDb.collection('users').doc(key);
           const doc = await ref.get();
           if (doc.exists) {
             const acc = doc.data();
-            save = { ...createDefaultProgress(acc.nickname || nick), ...(acc.progress || {}) };
+            save = normalizeSave(acc.progress, acc.nickname || nick);
           } else {
-            save = { ...save, nickname: nick };
+            save = normalizeSave({ ...save, nickname: nick }, nick);
             await ref.set({
               nickname: nick,
               provider: 'Google',
@@ -2056,6 +2122,7 @@
             });
           }
           currentUser = { key, nickname: save.nickname, provider: 'Google', isCloud: true };
+          tuningVehicleId = save.activeVehicle;
           updateStartCard();
           showToast(`Вітаємо через Google, ${save.nickname}! ☁️`, '#16a34a');
         } catch (err) {
@@ -2070,6 +2137,7 @@
         }
         currentUser = null;
         save = createDefaultProgress('Гість');
+        tuningVehicleId = 'foot';
         ui.authNick.value = '';
         ui.authPass.value = '';
         updateStartCard();
@@ -2090,12 +2158,17 @@
         ui.muteBtn.addEventListener('click', () => { sfx.muted = !sfx.muted; ui.muteBtn.textContent = sfx.muted ? '🔇' : '🔊'; });
         ui.playBtn.addEventListener('click', startShift);
 
+        ui.endShiftBtn.addEventListener('click', () => {
+          if (state.running) endShift('Зміну завершено вручну');
+        });
+
         ui.garageBtn.addEventListener('click', () => {
           state.paused = true; ui.touchControls.style.display = 'none';
           ui.endStatsGrid.style.display = 'none'; ui.endNickLine.style.display = 'none';
           ui.garageBadge.textContent = 'Гараж та Магазин';
           ui.garageTitle.textContent = "Покращення кур'єра";
           ui.closeGarageBtn.textContent = 'ПОВЕРНУТИСЯ В ГРУ ▶';
+          tuningVehicleId = save.activeVehicle;
           renderGarage(); ui.garageOverlay.classList.remove('hidden');
         });
 
@@ -2104,6 +2177,7 @@
           ui.garageBadge.textContent = 'Гараж та Магазин';
           ui.garageTitle.textContent = "Покращення кур'єра";
           ui.closeGarageBtn.textContent = 'ЗАКРИТИ';
+          tuningVehicleId = save.activeVehicle;
           renderGarage(); ui.garageOverlay.classList.remove('hidden');
         });
 
