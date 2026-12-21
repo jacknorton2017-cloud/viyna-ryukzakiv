@@ -350,7 +350,7 @@
       text-align: center;
     }
 
-    .stat-box .num { font-size: 15px; font-weight: 900; margin-top: 2px; }
+    .stat-box .num { font-size: 14.5px; font-weight: 900; margin-top: 2px; }
 
     .section-title {
       font-size: 11px;
@@ -536,15 +536,15 @@
         <div id="start-account-badge" class="guest-badge">⚠️ Гість • прогрес не зберігається</div>
         <h1>Війна Рюкзаків</h1>
         <p class="sub">
-          Велика карта Києва (<b>5600×5600 px</b>): <b>Сирець, Дорогожичі, Оболонь, Троєщина, Лук'янівка, Поділ, Вокзал, Центр, Печерськ, Дарниця, Голосієво, Позняки</b>.
-          Максимум <b>2 замовлення</b> в одній компанії (<b>Bolt Food</b> або <b>Glovo</b>).
+          Велика карта Києва (<b>5600×5600 px</b>). Максимум <b>2 замовлення</b> в одній компанії (<b>Bolt Food</b> або <b>Glovo</b>).
+          На електробайку, скутері, мото чи авто: <b>0% батареї/пального = кінець зміни</b>!
         </p>
 
         <div class="stats-grid">
-          <div class="stat-box"><span class="pill-small">Рекорд</span><div class="num" style="color:#ffc244" id="start-high">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Рекорд ₴/зміна</span><div class="num" style="color:#ffc244" id="start-high">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Рекорд зам.</span><div class="num" style="color:#f472b6" id="start-best-orders">0</div></div>
           <div class="stat-box"><span class="pill-small">Баланс</span><div class="num" style="color:#2ce17b" id="start-bank">0 ₴</div></div>
           <div class="stat-box"><span class="pill-small">Транспорт</span><div class="num" style="font-size:12px;color:#38bdf8" id="start-vehicle">Пішки</div></div>
-          <div class="stat-box"><span class="pill-small">Коеф.</span><div class="num" style="color:#f472b6" id="start-coef">x1.00</div></div>
         </div>
 
         <div class="section-title"><span>Погода в Києві</span><span id="weather-source-label">Авто</span></div>
@@ -566,9 +566,9 @@
 
         <div class="stats-grid" id="end-stats-grid" style="display:none">
           <div class="stat-box"><span class="pill-small">За зміну</span><div class="num" style="color:#2ce17b" id="stat-earned">+0 ₴</div></div>
-          <div class="stat-box"><span class="pill-small">Заг. баланс</span><div class="num" style="color:#38bdf8" id="stat-balance">0 ₴</div></div>
           <div class="stat-box"><span class="pill-small">Доставлено</span><div class="num" style="color:#f8fafc" id="stat-delivered">0</div></div>
-          <div class="stat-box"><span class="pill-small">Рекорд</span><div class="num" style="color:#ffc244" id="stat-high">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Рекорд ₴</span><div class="num" style="color:#ffc244" id="stat-high">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Рекорд зам.</span><div class="num" style="color:#f472b6" id="stat-best-orders">0</div></div>
         </div>
 
         <div class="section-title">
@@ -591,13 +591,26 @@
         <h1>Вхід та Реєстрація</h1>
         <p class="sub">
           Увійдіть через <b>Google</b> або створіть профіль <b>Нікнейм + Пароль</b>.
-          Ваш баланс, рекорд, транспорт і тюнінг автоматично зберігаються у хмарі <b>Firebase</b>!
+          Ваш баланс, рекорди, транспорт і тюнінг автоматично зберігаються у хмарі <b>Firebase</b>!
         </p>
 
         <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
           <div class="stat-box"><span class="pill-small">Змін</span><div class="num" style="color:#38bdf8" id="prof-shifts">0</div></div>
           <div class="stat-box"><span class="pill-small">Всього ₴</span><div class="num" style="color:#2ce17b" id="prof-total-earned">0 ₴</div></div>
-          <div class="stat-box"><span class="pill-small">Замовлень</span><div class="num" style="color:#ffc244" id="prof-orders">0</div></div>
+          <div class="stat-box"><span class="pill-small">Всього зам.</span><div class="num" style="color:#ffc244" id="prof-orders">0</div></div>
+        </div>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin-top:-6px;">
+          <div class="stat-box"><span class="pill-small">Рекорд ₴ / зміна</span><div class="num" style="color:#2ce17b" id="prof-best-shift">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Рекорд зам. / зміна</span><div class="num" style="color:#f472b6" id="prof-best-orders">0</div></div>
+        </div>
+
+        <div id="edit-nick-block" class="hidden" style="margin-bottom:10px;">
+          <div class="section-title"><span>Ваш ігровий нікнейм</span></div>
+          <div style="display:flex;gap:6px;">
+            <input id="custom-nick-input" class="input-field" type="text" maxlength="20" placeholder="Введіть бажаний нікнейм" style="margin-bottom:0;" />
+            <button id="btn-save-custom-nick" class="btn-sm btn-buy" type="button">Зберегти</button>
+          </div>
         </div>
 
         <div class="section-title"><span>Варіант А: Нікнейм + Пароль</span></div>
@@ -666,13 +679,14 @@
       const RIVER_W = 320;
       const BRIDGES_Y = [1050, 2250, 3450, 4650];
 
+      // Оновлені дорожчі ціни на транспорт та прокачку
       const VEHICLES = [
-        { id: 'foot', name: 'Пішки', price: 0, speed: 185, turboMult: 1.48, radius: 15, resType: 'stamina', resLabel: 'Енергія', resColor: '#22c55e', minDist: 550, maxDist: 1200, payLabel: '41–74 ₴', protect: 0.0, drainMove: 2.2, drainTurbo: 10.5, baseUpgCost: 0, desc: 'Стартовий варіант • маршрути 550–1200 м' },
-        { id: 'bike', name: 'Велосипед', price: 250, speed: 265, turboMult: 1.42, radius: 16, resType: 'stamina', resLabel: 'Енергія', resColor: '#4ade80', minDist: 900, maxDist: 1700, payLabel: '59–100 ₴', protect: 0.15, drainMove: 1.8, drainTurbo: 9.0, baseUpgCost: 120, desc: 'Швидший • маршрути 900–1700 м' },
-        { id: 'ebike', name: 'Електробайк', price: 650, speed: 340, turboMult: 1.46, radius: 17, resType: 'battery', resLabel: 'Заряд 48V', resColor: '#38bdf8', minDist: 1200, maxDist: 2200, payLabel: '74–126 ₴', protect: 0.25, drainMove: 1.6, drainTurbo: 8.2, baseUpgCost: 220, desc: 'Безкоштовна зарядка на McDonald\'s / KFC' },
-        { id: 'scooter', name: 'Скутер', price: 1300, speed: 400, turboMult: 1.38, radius: 18, resType: 'fuel', resLabel: 'Пальне', resColor: '#fb923c', minDist: 1600, maxDist: 2900, payLabel: '95–163 ₴', protect: 0.35, drainMove: 1.5, drainTurbo: 7.2, baseUpgCost: 340, desc: 'Пальне 1₴/1% на АЗС OKKO / WOG' },
-        { id: 'moto', name: 'Мотоцикл', price: 2500, speed: 465, turboMult: 1.40, radius: 19, resType: 'fuel', resLabel: 'Пальне', resColor: '#f97316', minDist: 2000, maxDist: 3500, payLabel: '116–194 ₴', protect: 0.45, drainMove: 1.7, drainTurbo: 7.6, baseUpgCost: 520, desc: 'Дуже швидко • пальне 1₴/1% на АЗС' },
-        { id: 'car', name: 'Авто', price: 4400, speed: 520, turboMult: 1.30, radius: 22, resType: 'fuel', resLabel: 'Пальне', resColor: '#ef4444', minDist: 2400, maxDist: 4200, payLabel: '137–230 ₴', protect: 0.90, drainMove: 1.9, drainTurbo: 8.0, baseUpgCost: 780, desc: 'Макс. захист від погоди та доходу' }
+        { id: 'foot', name: 'Пішки', price: 0, speed: 185, turboMult: 1.48, radius: 15, resType: 'stamina', resLabel: 'Енергія', resColor: '#22c55e', minDist: 550, maxDist: 1200, payLabel: '41–74 ₴', protect: 0.0, drainMove: 2.2, drainTurbo: 10.5, baseUpgCost: 0, desc: 'Зупинка: +1%/сек • McDonald\'s/KFC: швидко 1₴/1%' },
+        { id: 'bike', name: 'Велосипед', price: 5000, speed: 265, turboMult: 1.42, radius: 16, resType: 'stamina', resLabel: 'Енергія', resColor: '#4ade80', minDist: 900, maxDist: 1700, payLabel: '59–100 ₴', protect: 0.15, drainMove: 1.8, drainTurbo: 9.0, baseUpgCost: 1200, desc: 'Швидший • маршрути 900–1700 м' },
+        { id: 'ebike', name: 'Електробайк', price: 15000, speed: 340, turboMult: 1.46, radius: 17, resType: 'battery', resLabel: 'Заряд 48V', resColor: '#38bdf8', minDist: 1200, maxDist: 2200, payLabel: '74–126 ₴', protect: 0.25, drainMove: 1.6, drainTurbo: 8.2, baseUpgCost: 3000, desc: '0% заряду = кінець зміни! McDonald\'s/KFC: 1₴/1%' },
+        { id: 'scooter', name: 'Скутер', price: 20000, speed: 400, turboMult: 1.38, radius: 18, resType: 'fuel', resLabel: 'Пальне', resColor: '#fb923c', minDist: 1600, maxDist: 2900, payLabel: '95–163 ₴', protect: 0.35, drainMove: 1.5, drainTurbo: 7.2, baseUpgCost: 4200, desc: '0% пального = кінець зміни! АЗС: 1₴/1%' },
+        { id: 'moto', name: 'Мотоцикл', price: 35000, speed: 465, turboMult: 1.40, radius: 19, resType: 'fuel', resLabel: 'Пальне', resColor: '#f97316', minDist: 2000, maxDist: 3500, payLabel: '116–194 ₴', protect: 0.45, drainMove: 1.7, drainTurbo: 7.6, baseUpgCost: 7000, desc: '0% пального = кінець зміни! АЗС: 1₴/1%' },
+        { id: 'car', name: 'Авто', price: 50000, speed: 520, turboMult: 1.30, radius: 22, resType: 'fuel', resLabel: 'Пальне', resColor: '#ef4444', minDist: 2400, maxDist: 4200, payLabel: '137–230 ₴', protect: 0.90, drainMove: 1.9, drainTurbo: 8.0, baseUpgCost: 10000, desc: 'Макс. захист • 0% пального = кінець зміни!' }
       ];
 
       const VEHICLE_UPG_META = {
@@ -705,14 +719,14 @@
 
       const SHOES = [
         { name: 'Базові кросівки', price: 0, speedBonus: 0, grip: 0.0 },
-        { name: 'Треккінгові кросівки', price: 140, speedBonus: 28, grip: 0.32 },
-        { name: 'Мембранні черевики', price: 320, speedBonus: 54, grip: 0.65 }
+        { name: 'Треккінгові кросівки', price: 320, speedBonus: 28, grip: 0.32 },
+        { name: 'Мембранні черевики', price: 780, speedBonus: 54, grip: 0.65 }
       ];
 
       const CLOTHES = [
         { name: 'Вітровка', price: 0, color: '#334155', resist: 0.0, tipBonus: 0.0 },
-        { name: 'Дощовик', price: 160, color: '#0ea5e9', resist: 0.45, tipBonus: 0.1 },
-        { name: 'Термокуртка', price: 380, color: '#10b981', resist: 0.80, tipBonus: 0.22 }
+        { name: 'Дощовик', price: 380, color: '#0ea5e9', resist: 0.45, tipBonus: 0.1 },
+        { name: 'Термокуртка', price: 900, color: '#10b981', resist: 0.80, tipBonus: 0.22 }
       ];
 
       const DISTRICTS = [
@@ -808,6 +822,7 @@
           nickname: nick,
           balance: 0,
           bestShift: 0,
+          bestOrders: 0,
           totalEarned: 0,
           totalOrders: 0,
           shiftsCount: 0,
@@ -836,6 +851,7 @@
           nickname: raw.nickname || fallbackNick,
           balance: Number(raw.balance) || 0,
           bestShift: Number(raw.bestShift) || 0,
+          bestOrders: Number(raw.bestOrders) || 0,
           totalEarned: Number(raw.totalEarned) || 0,
           totalOrders: Number(raw.totalOrders) || 0,
           shiftsCount: Number(raw.shiftsCount) || 0,
@@ -858,7 +874,7 @@
       }
 
       function getUpgCost(vehicle, currentLevel) {
-        return Math.round(vehicle.baseUpgCost * (1 + currentLevel * 0.65));
+        return Math.round(vehicle.baseUpgCost * (1 + currentLevel * 0.75));
       }
 
       function loadAccountsDB() {
@@ -1049,9 +1065,9 @@
         startAccountBadge: document.getElementById('start-account-badge'),
         profAccountBadge: document.getElementById('prof-account-badge'),
         startHigh: document.getElementById('start-high'),
+        startBestOrders: document.getElementById('start-best-orders'),
         startBank: document.getElementById('start-bank'),
         startVehicle: document.getElementById('start-vehicle'),
-        startCoef: document.getElementById('start-coef'),
         weatherSourceLabel: document.getElementById('weather-source-label'),
         startWeatherRow: document.getElementById('start-weather-row'),
         playBtn: document.getElementById('btn-play'),
@@ -1063,9 +1079,9 @@
         endNickLine: document.getElementById('end-nick-line'),
         endStatsGrid: document.getElementById('end-stats-grid'),
         statEarned: document.getElementById('stat-earned'),
-        statBalance: document.getElementById('stat-balance'),
         statDelivered: document.getElementById('stat-delivered'),
         statHigh: document.getElementById('stat-high'),
+        statBestOrders: document.getElementById('stat-best-orders'),
         upgradeSectionTitle: document.getElementById('upgrade-section-title'),
         shopBank: document.getElementById('shop-bank'),
         gearList: document.getElementById('gear-list'),
@@ -1073,6 +1089,11 @@
         profShifts: document.getElementById('prof-shifts'),
         profTotalEarned: document.getElementById('prof-total-earned'),
         profOrders: document.getElementById('prof-orders'),
+        profBestShift: document.getElementById('prof-best-shift'),
+        profBestOrders: document.getElementById('prof-best-orders'),
+        editNickBlock: document.getElementById('edit-nick-block'),
+        customNickInput: document.getElementById('custom-nick-input'),
+        btnSaveCustomNick: document.getElementById('btn-save-custom-nick'),
         authNick: document.getElementById('auth-nick'),
         authPass: document.getElementById('auth-pass'),
         btnAuthRegister: document.getElementById('btn-auth-register'),
@@ -1140,7 +1161,7 @@
       function updateAccountBadges() {
         const isReg = Boolean(currentUser);
         const text = isReg
-          ? `✅ ${currentUser.isCloud ? 'Хмара' : 'Локально'}: ${currentUser.nickname} (${currentUser.provider})`
+          ? `✅ ${currentUser.isCloud ? 'Хмара' : 'Локально'}: ${save.nickname} (${currentUser.provider})`
           : '⚠️ Гість • прогрес не зберігається';
 
         [ui.startAccountBadge, ui.profAccountBadge].forEach(el => {
@@ -1151,17 +1172,23 @@
 
         ui.nick.textContent = save.nickname;
         ui.btnAuthLogout.classList.toggle('hidden', !isReg);
+        ui.editNickBlock.classList.toggle('hidden', !isReg);
+        if (isReg && document.activeElement !== ui.customNickInput) {
+          ui.customNickInput.value = save.nickname;
+        }
         ui.profShifts.textContent = `${save.shiftsCount}`;
         ui.profTotalEarned.textContent = `${save.totalEarned} ₴`;
         ui.profOrders.textContent = `${save.totalOrders}`;
+        ui.profBestShift.textContent = `${save.bestShift} ₴`;
+        ui.profBestOrders.textContent = `${save.bestOrders}`;
       }
 
       function updateStartCard() {
         const v = activeVehicle();
         ui.startHigh.textContent = `${save.bestShift} ₴`;
+        ui.startBestOrders.textContent = `${save.bestOrders}`;
         ui.startBank.textContent = `${save.balance} ₴`;
         ui.startVehicle.textContent = v.name;
-        ui.startCoef.textContent = `x${weather.current.coef.toFixed(2)}`;
         ui.startSeasonBadge.textContent = `Київ • ${SEASON.icon} ${SEASON.name} • ${weather.current.icon} ${weather.current.label}`;
         ui.seasonLabel.textContent = `${SEASON.icon} ${SEASON.name}`;
         ui.weatherLabel.textContent = `${weather.current.label} x${weather.current.coef.toFixed(2)}`;
@@ -1486,6 +1513,7 @@
         save.totalOrders += state.delivered;
         save.shiftsCount += 1;
         if (state.money > save.bestShift) save.bestShift = state.money;
+        if (state.delivered > save.bestOrders) save.bestOrders = state.delivered;
         persistIfRegistered();
         updateStartCard();
 
@@ -1498,9 +1526,9 @@
         ui.endNickLine.style.display = 'block';
         ui.endStatsGrid.style.display = 'grid';
         ui.statEarned.textContent = `+${state.money} ₴`;
-        ui.statBalance.textContent = `${save.balance} ₴`;
         ui.statDelivered.textContent = `${state.delivered}`;
         ui.statHigh.textContent = `${save.bestShift} ₴`;
+        ui.statBestOrders.textContent = `${save.bestOrders}`;
         ui.closeGarageBtn.textContent = 'НАСТУПНА ЗМІНА 🚀';
         renderGarage();
         ui.garageOverlay.classList.remove('hidden');
@@ -1545,10 +1573,10 @@
         const mag = Math.hypot(ix, iy);
         if (mag > 1) { ix /= mag; iy /= mag; }
 
-        const isTurbo = (keys['ShiftLeft'] || keys['ShiftRight'] || joy.turbo) && state.resource > 2;
+        const isTurbo = (keys['ShiftLeft'] || keys['ShiftRight'] || joy.turbo) && state.resource > 1;
         const speedMult = v.id === 'foot' ? 1 : (1 + upg.speed * 0.06);
         const baseSp = (v.speed * speedMult) + (v.id === 'foot' ? shoes.speedBonus : 0);
-        const speed = baseSp * (isTurbo ? v.turboMult : 1) * (state.resource <= 1 ? 0.52 : 1);
+        const speed = baseSp * (isTurbo ? v.turboMult : 1) * (state.resource <= 0.5 ? 0.35 : 1);
         const gripBonus = v.id === 'foot' ? shoes.grip : (upg.grip * 0.12);
         const grip = Math.min(1, v.protect + gripBonus);
         const smoothing = 1 - Math.exp(-(10 - weather.current.slip * 6 * (1 - grip)) * dt);
@@ -1563,44 +1591,53 @@
           applyCollisions(p, v.radius);
         }
 
-        if (Math.hypot(p.vx, p.vy) > 12) {
+        const isMoving = Math.hypot(p.vx, p.vy) > 12;
+        if (isMoving) {
           p.angle = Math.atan2(p.vy, p.vx);
           const effMult = Math.max(0.45, 1 - upg.eff * 0.10);
           const drain = (isTurbo ? v.drainTurbo : v.drainMove) * effMult;
           state.resource = Math.max(0, state.resource - drain * dt);
         } else if (v.resType === 'stamina') {
-          state.resource = Math.min(100, state.resource + 10 * dt);
+          // Піший та велосипедист відновлюються повільно: 1% за 1 секунду
+          state.resource = Math.min(100, state.resource + 1.0 * dt);
+        }
+
+        // Якщо закінчився заряд батареї або пальне — миттєвий програш і кінець зміни!
+        if ((v.resType === 'battery' || v.resType === 'fuel') && state.resource <= 0.01) {
+          state.resource = 0;
+          endShift(v.resType === 'battery' ? '🔋 Розрядилася батарея!' : '⛽ Закінчилося пальне!');
+          return;
         }
 
         state.cam.x += (p.x - state.cam.x) * Math.min(1, 9 * dt);
         state.cam.y += (p.y - state.cam.y) * Math.min(1, 9 * dt);
 
+        // Заправка / Зарядка на McDonald's, KFC, OKKO, WOG — скрізь швидко та платно (1 ₴ / 1%)
         for (const hb of HUBS) {
           if (dist(p.x, p.y, hb.x, hb.y) < 76) {
-            if (v.resType === 'fuel' && hb.kind === 'fuel') {
-              if (state.resource < 99.9) {
-                state.fuelFrac += 30 * dt;
-                while (state.fuelFrac >= 1 && state.resource < 100) {
-                  if (state.money >= FUEL_PRICE_PER_PCT) {
-                    state.money -= FUEL_PRICE_PER_PCT;
-                    state.resource = Math.min(100, state.resource + 1);
-                    state.fuelFrac -= 1;
-                  } else if (save.balance >= FUEL_PRICE_PER_PCT) {
-                    save.balance -= FUEL_PRICE_PER_PCT;
-                    state.resource = Math.min(100, state.resource + 1);
-                    state.fuelFrac -= 1;
-                  } else {
-                    state.fuelFrac = 0;
-                    if (state.fuelToastTimer <= 0) {
-                      state.fuelToastTimer = 2.2;
-                      showToast('Не вистачає грошей на пальне!');
-                    }
-                    break;
+            const canUse =
+              (v.resType === 'fuel' && hb.kind === 'fuel') ||
+              ((v.resType === 'battery' || v.resType === 'stamina') && hb.kind === 'charge');
+            if (canUse && state.resource < 99.9) {
+              state.fuelFrac += 30 * dt;
+              while (state.fuelFrac >= 1 && state.resource < 100) {
+                if (state.money >= FUEL_PRICE_PER_PCT) {
+                  state.money -= FUEL_PRICE_PER_PCT;
+                  state.resource = Math.min(100, state.resource + 1);
+                  state.fuelFrac -= 1;
+                } else if (save.balance >= FUEL_PRICE_PER_PCT) {
+                  save.balance -= FUEL_PRICE_PER_PCT;
+                  state.resource = Math.min(100, state.resource + 1);
+                  state.fuelFrac -= 1;
+                } else {
+                  state.fuelFrac = 0;
+                  if (state.fuelToastTimer <= 0) {
+                    state.fuelToastTimer = 2.2;
+                    showToast(v.resType === 'fuel' ? 'Не вистачає грошей на пальне!' : 'Не вистачає грошей на зарядку/перекус!');
                   }
+                  break;
                 }
               }
-            } else if (v.resType !== 'fuel') {
-              state.resource = Math.min(100, state.resource + 42 * dt);
             }
           }
         }
@@ -1710,6 +1747,7 @@
         ui.slotsPanel.innerHTML = html;
       }
 
+      // Чітке візуальне промалювання кожного транспорту
       function drawCourier(x, y, angle, bagColor, vehicleId, isPlayer, speed, walkPhase) {
         const clothColor = isPlayer ? CLOTHES[save.coatLevel].color : '#1e293b';
         ctx.save();
@@ -1719,44 +1757,117 @@
         }
         ctx.rotate(angle);
 
-        ctx.fillStyle = 'rgba(0,0,0,0.38)';
-        ctx.beginPath(); ctx.ellipse(-2, 4, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+        // Тінь під транспортом
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        const shRx = vehicleId === 'car' ? 28 : vehicleId === 'moto' || vehicleId === 'scooter' ? 22 : 16;
+        const shRy = vehicleId === 'car' ? 16 : 11;
+        ctx.beginPath(); ctx.ellipse(-1, 5, shRx, shRy, 0, 0, Math.PI * 2); ctx.fill();
 
         if (vehicleId === 'car') {
+          // Автомобіль
           ctx.fillStyle = '#e2e8f0';
           ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.roundRect(-24, -13, 48, 26, 7); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath(); ctx.roundRect(4, -10, 11, 20, 3); ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.roundRect(-27, -15, 54, 30, 8); ctx.fill(); ctx.stroke();
+          // Лобове і заднє скло
+          ctx.fillStyle = '#0ea5e9';
+          ctx.beginPath(); ctx.roundRect(6, -11, 10, 22, 3); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(-19, -10, 7, 20, 2); ctx.fill();
+          // Фари та стоп-сигнали
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(24, -11, 4, 6);
+          ctx.fillRect(24, 5, 4, 6);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-27, -11, 3, 6);
+          ctx.fillRect(-27, 5, 3, 6);
+          // Термосумка на даху
           ctx.fillStyle = bagColor;
-          ctx.beginPath(); ctx.roundRect(-9, -7, 16, 14, 3); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(-8, -7, 13, 14, 3); ctx.fill(); ctx.stroke();
+        } else if (vehicleId === 'moto') {
+          // Мотоцикл (широкі колеса, бак, вихлоп)
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-22, -4.5, 11, 9);
+          ctx.fillRect(11, -4.5, 11, 9);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(-21, 5, 12, 3); // вихлоп
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.roundRect(-15, -6, 30, 12, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(16, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+          // Райдер + рюкзак
+          ctx.fillStyle = clothColor;
+          ctx.beginPath(); ctx.roundRect(-4, -9, 10, 18, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(4, 0, 5.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = bagColor;
+          ctx.beginPath(); ctx.roundRect(-16, -8.5, 12, 17, 3); ctx.fill(); ctx.stroke();
+        } else if (vehicleId === 'scooter') {
+          // Скутер (передній щиток, рівна платформа)
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-19, -4, 9, 8);
+          ctx.fillRect(10, -4, 9, 8);
+          ctx.fillStyle = '#fb923c';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(-14, -7, 26, 14, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(11, -4, 3, 8);
+          ctx.fillStyle = clothColor;
+          ctx.beginPath(); ctx.roundRect(-4, -8.5, 10, 17, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(4, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = bagColor;
+          ctx.beginPath(); ctx.roundRect(-15, -8, 11, 16, 3); ctx.fill(); ctx.stroke();
+        } else if (vehicleId === 'ebike') {
+          // Електробайк (синя батарея 48V + яскрава фара)
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-19, -3.5, 9, 7);
+          ctx.fillRect(10, -3.5, 9, 7);
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-13, -4.5, 26, 9, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath(); ctx.arc(14, 0, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = clothColor;
+          ctx.beginPath(); ctx.roundRect(-4, -9, 10, 18, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(4, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = bagColor;
+          ctx.beginPath(); ctx.roundRect(-16, -8.5, 12, 17, 3); ctx.fill(); ctx.stroke();
+        } else if (vehicleId === 'bike') {
+          // Велосипед (тонка металева рама та кермо)
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(-17, 0); ctx.lineTo(15, 0); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(10, -9); ctx.lineTo(10, 9); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-18, -2.5, 8, 5);
+          ctx.fillRect(10, -2.5, 8, 5);
+          ctx.fillStyle = clothColor;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(-4, -9, 10, 18, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(4, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = bagColor;
+          ctx.beginPath(); ctx.roundRect(-16, -8.5, 12, 17, 3); ctx.fill(); ctx.stroke();
         } else {
-          if (vehicleId === 'bike' || vehicleId === 'ebike' || vehicleId === 'scooter' || vehicleId === 'moto') {
-            ctx.fillStyle = vehicleId === 'ebike' ? '#38bdf8' : vehicleId === 'scooter' ? '#fb923c' : '#334155';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.roundRect(-18, -5, 36, 10, 4); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(-16, -6, 9, 12);
-            ctx.fillRect(9, -6, 9, 12);
-          }
-
-          if (vehicleId === 'foot') {
-            const swing = speed > 15 ? Math.sin(walkPhase) * 6 : 0;
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath(); ctx.arc(swing, -6, 4.2, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(-swing, 6, 4.2, 0, Math.PI * 2); ctx.fill();
-          }
-
+          // Піший кур'єр з анімацією кроків
+          const swing = speed > 15 ? Math.sin(walkPhase) * 6 : 0;
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(swing, -6, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-swing, 6, 4.2, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = clothColor;
           ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.roundRect(-5, -10, 12, 20, 5); ctx.fill(); ctx.stroke();
-
           ctx.fillStyle = '#fde68a';
           ctx.beginPath(); ctx.arc(5, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
           ctx.fillStyle = bagColor;
           ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 1.8;
@@ -1835,7 +1946,7 @@
         }
 
         for (const hb of HUBS) {
-          ctx.strokeStyle = hb.kind === 'fuel' ? 'rgba(251, 146, 60, 0.8)' : 'rgba(56, 189, 248, 0.55)';
+          ctx.strokeStyle = hb.kind === 'fuel' ? 'rgba(251, 146, 60, 0.8)' : 'rgba(56, 189, 248, 0.7)';
           ctx.lineWidth = 2.5;
           ctx.setLineDash([8, 6]);
           ctx.beginPath(); ctx.arc(hb.x, hb.y, 76, 0, Math.PI * 2); ctx.stroke();
@@ -1854,13 +1965,11 @@
           ctx.font = '800 12px Inter, sans-serif';
           ctx.fillText(hb.name, hb.x, hb.y + 42);
 
-          if (hb.kind === 'fuel') {
-            ctx.fillStyle = '#fb923c';
-            ctx.beginPath(); ctx.roundRect(hb.x - 28, hb.y - 46, 56, 17, 6); ctx.fill();
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '900 10px Inter, sans-serif';
-            ctx.fillText('1₴/1%', hb.x, hb.y - 34);
-          }
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath(); ctx.roundRect(hb.x - 28, hb.y - 46, 56, 17, 6); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 10px Inter, sans-serif';
+          ctx.fillText('1₴/1%', hb.x, hb.y - 34);
         }
 
         for (const o of state.orders) {
@@ -2004,6 +2113,17 @@
         canvas.height = window.innerHeight;
       }
 
+      async function handleSaveCustomNick() {
+        if (!currentUser) return;
+        const newNick = (ui.customNickInput.value || '').trim().slice(0, 20);
+        if (newNick.length < 2) { showToast('Введіть нікнейм (мін. 2 символи)'); return; }
+        save.nickname = newNick;
+        currentUser.nickname = newNick;
+        await persistIfRegistered();
+        updateStartCard();
+        showToast(`Нікнейм змінено на: ${newNick} ✅`, '#16a34a');
+      }
+
       async function handleRegister() {
         const nick = (ui.authNick.value || '').trim().slice(0, 20);
         const pass = ui.authPass.value || '';
@@ -2124,7 +2244,7 @@
           currentUser = { key, nickname: save.nickname, provider: 'Google', isCloud: true };
           tuningVehicleId = save.activeVehicle;
           updateStartCard();
-          showToast(`Вітаємо через Google, ${save.nickname}! ☁️`, '#16a34a');
+          showToast(`Вітаємо через Google, ${save.nickname}! Можете змінити нік нижче ☁️`, '#16a34a');
         } catch (err) {
           console.error('Google login error:', err);
           showToast('Увімкніть Google у Firebase -> Authentication -> Sign-in method!', '#0284c7');
@@ -2207,6 +2327,7 @@
           }
         });
 
+        ui.btnSaveCustomNick.addEventListener('click', handleSaveCustomNick);
         ui.btnAuthRegister.addEventListener('click', handleRegister);
         ui.btnAuthLogin.addEventListener('click', handleLogin);
         ui.btnAuthGoogle.addEventListener('click', handleGoogleLogin);
