@@ -575,12 +575,12 @@
     <!-- Профіль / Реєстрація / Вхід -->
     <div id="profile-overlay" class="overlay hidden">
       <div class="card" style="max-width:440px">
-        <span class="title-badge">Профіль кур'єра</span>
+        <span class="title-badge">Профіль кур'єра • Хмара Firebase</span>
         <div id="prof-account-badge" class="guest-badge">⚠️ Гість • прогрес не зберігається</div>
         <h1>Вхід та Реєстрація</h1>
         <p class="sub">
-          У режимі <b>«Гість»</b> можна грати одразу, але прогрес діє лише до виходу.
-          Щоб <b>зберігати баланс, рекорд і прокачку</b> — увійдіть або зареєструйтеся.
+          Увійдіть через <b>Google</b> або створіть профіль <b>Нікнейм + Пароль</b>.
+          Ваш баланс, рекорд і гараж автоматично зберігаються у хмарі <b>Firebase</b> на всіх пристроях!
         </p>
 
         <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
@@ -609,9 +609,41 @@
     </div>
   </div>
 
+  <!-- Firebase SDK (compat) для роботи прямо з GitHub Pages -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
   <script>
     (() => {
       'use strict';
+
+      // ============================================================
+      // 0. ПІДКЛЮЧЕННЯ FIREBASE (Хмара для всіх кур'єрів)
+      // ============================================================
+      const firebaseConfig = {
+        apiKey: "AIzaSyAdV4C9zJpScP98qYWqX5vpCYndSFqW1wc",
+        authDomain: "viyna-ryukzakiv.firebaseapp.com",
+        projectId: "viyna-ryukzakiv",
+        storageBucket: "viyna-ryukzakiv.firebasestorage.app",
+        messagingSenderId: "153802879599",
+        appId: "1:153802879599:web:87e326cde5b94436cf939a",
+        measurementId: "G-CBP8T4Q9HK"
+      };
+
+      let fbAuth = null;
+      let fbDb = null;
+      let fbReady = false;
+      try {
+        if (window.firebase) {
+          firebase.initializeApp(firebaseConfig);
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+          fbReady = true;
+        }
+      } catch (e) {
+        console.warn('Firebase init warning:', e);
+      }
 
       // ============================================================
       // 1. КОНСТАНТИ, ТРАНСПОРТ, ЕКІПІРУВАННЯ ТА СЕЗОНИ
@@ -736,9 +768,7 @@
       const sfx = new SoundFX();
 
       // ============================================================
-      // 3. СИСТЕМА ГОСТЯ ТА АКАУНТІВ (vr_accounts_v2)
-      //    - Гість: ТІЛЬКИ в оперативній пам'яті (не зберігається!)
-      //    - Зареєстрований: Нікнейм+Пароль або Google-акаунт
+      // 3. СИСТЕМА ГОСТЯ ТА АКАУНТІВ (FIREBASE + FALLBACK)
       // ============================================================
       function createDefaultProgress(nick = 'Гість') {
         return {
@@ -755,7 +785,7 @@
         };
       }
 
-      let currentUser = null; // null = режим Гість; { key, nickname, provider }
+      let currentUser = null; // null = режим Гість; { key, nickname, provider, isCloud }
       let save = createDefaultProgress('Гість');
 
       function loadAccountsDB() {
@@ -784,8 +814,21 @@
         return (h >>> 0).toString(16);
       }
 
-      function persistIfRegistered() {
+      async function persistIfRegistered() {
         if (!currentUser) return; // У режимі «Гість» НЕ зберігаємо!
+        if (fbReady && currentUser.isCloud) {
+          try {
+            await fbDb.collection('users').doc(currentUser.key).set({
+              nickname: save.nickname,
+              provider: currentUser.provider,
+              progress: { ...save },
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            return;
+          } catch (e) {
+            console.warn('Cloud save error:', e);
+          }
+        }
         const db = loadAccountsDB();
         if (!db[currentUser.key]) db[currentUser.key] = { passwordHash: '', provider: currentUser.provider };
         db[currentUser.key].progress = { ...save };
@@ -826,7 +869,6 @@
               continue;
             }
 
-            // 2.5D-будівля всередині кварталу
             const pad = 16;
             BUILDINGS.push({
               x: x1 + pad,
@@ -837,7 +879,6 @@
           }
         }
 
-        // Ями на дорогах (небезпека -1 життя)
         for (let i = 0; i < 18; i++) {
           const horiz = i % 2 === 0;
           const x = horiz ? (580 + (i * 157) % 2400) : ROAD_X[i % ROAD_X.length] + ((i % 3) - 1) * 44;
@@ -847,7 +888,6 @@
         }
       }
 
-      // Колізія кола з прямокутником (тверді стіни будівель)
       function resolveCircleRect(obj, rx, ry, rw, rh, rad) {
         const cx = Math.max(rx, Math.min(obj.x, rx + rw));
         const cy = Math.max(ry, Math.min(obj.y, ry + rh));
@@ -861,7 +901,6 @@
           obj.x += (dx / d) * push;
           obj.y += (dy / d) * push;
         } else {
-          // Виштовхуємо найкоротшим шляхом назовні
           const left = obj.x - rx;
           const right = rx + rw - obj.x;
           const top = obj.y - ry;
@@ -876,16 +915,13 @@
       }
 
       function applyCollisions(obj, rad) {
-        // Межі світу
         obj.x = Math.max(rad + 30, Math.min(WORLD_W - rad - 30, obj.x));
         obj.y = Math.max(rad + 30, Math.min(WORLD_H - rad - 30, obj.y));
 
-        // Будівлі
         for (const b of BUILDINGS) {
           resolveCircleRect(obj, b.x, b.y, b.w, b.h, rad);
         }
 
-        // Дніпро (поза мостами — тверда стіна)
         const onBridge = BRIDGES_Y.some(by => Math.abs(obj.y - by) < ROAD_W / 2 - rad * 0.4);
         if (!onBridge) {
           resolveCircleRect(obj, RIVER_X, 0, RIVER_W, WORLD_H, rad);
@@ -986,7 +1022,7 @@
         ui.toast.style.background = bg;
         ui.toast.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2500);
+        toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2800);
       }
 
       const state = {
@@ -1035,7 +1071,7 @@
       function updateAccountBadges() {
         const isReg = Boolean(currentUser);
         const text = isReg
-          ? `✅ Збережено: ${currentUser.nickname} (${currentUser.provider})`
+          ? `✅ ${currentUser.isCloud ? 'Хмара' : 'Локально'}: ${currentUser.nickname} (${currentUser.provider})`
           : '⚠️ Гість • прогрес не зберігається';
 
         [ui.startAccountBadge, ui.profAccountBadge].forEach(el => {
@@ -1209,7 +1245,6 @@
         }
         if (!ok) return;
 
-        // Розраховуємо реальну відстань майбутньої доставки під поточний транспорт
         let dx = ox, dy = oy;
         let distM = Math.round(v.minDist + Math.random() * (v.maxDist - v.minDist));
         for (let tries = 0; tries < 25; tries++) {
@@ -1324,7 +1359,7 @@
         ui.garageBadge.textContent = reason;
         ui.garageTitle.textContent = 'Підсумок зміни та Гараж';
         ui.endNickLine.textContent = currentUser
-          ? `✅ Збережено для ${save.nickname}`
+          ? `✅ Збережено у хмару для ${save.nickname}`
           : '⚠️ Режим Гість: прогрес не збережеться після виходу!';
         ui.endNickLine.style.display = 'block';
         ui.endStatsGrid.style.display = 'grid';
@@ -1384,7 +1419,6 @@
         p.vx += (ix * speed - p.vx) * smoothing;
         p.vy += (iy * speed - p.vy) * smoothing;
 
-        // Sub-stepping для абсолютно твердих стін
         const steps = 3;
         for (let s = 0; s < steps; s++) {
           p.x += (p.vx * dt) / steps;
@@ -1400,11 +1434,9 @@
           state.resource = Math.min(100, state.resource + 10 * dt);
         }
 
-        // Камера плавно слідує за гравцем
         state.cam.x += (p.x - state.cam.x) * Math.min(1, 9 * dt);
         state.cam.y += (p.y - state.cam.y) * Math.min(1, 9 * dt);
 
-        // Хаби: безкоштовна енергія/заряд, платне пальне 1 ₴ / 1%
         for (const hb of HUBS) {
           if (dist(p.x, p.y, hb.x, hb.y) < 76) {
             if (v.resType === 'fuel' && hb.kind === 'fuel') {
@@ -1435,7 +1467,6 @@
           }
         }
 
-        // Ями на дорогах
         for (const hz of HAZARDS) {
           if (dist(p.x, p.y, hz.x, hz.y) < hz.r + v.radius * 0.55) {
             if (Math.hypot(p.vx, p.vy) > 95) {
@@ -1445,7 +1476,6 @@
           }
         }
 
-        // Самокатчики (небезпека -1 життя)
         for (const sc of state.scooters) {
           sc.x += sc.vx * dt;
           sc.y += sc.vy * dt;
@@ -1460,7 +1490,6 @@
           }
         }
 
-        // Конкуренти на ШІ
         for (const r of state.rivals) {
           const dx = r.tx - r.x, dy = r.ty - r.y;
           const d = Math.hypot(dx, dy);
@@ -1477,7 +1506,6 @@
           }
         }
 
-        // Підбір замовлень (макс. 2, строго в одній компанії)
         for (let i = state.orders.length - 1; i >= 0; i--) {
           const o = state.orders[i];
           if (dist(p.x, p.y, o.x, o.y) < 42 + v.radius) {
@@ -1500,7 +1528,6 @@
           }
         }
 
-        // Доставка
         for (let i = p.activeOrders.length - 1; i >= 0; i--) {
           const ao = p.activeOrders[i];
           if (dist(p.x, p.y, ao.dropX, ao.dropY) < 46 + v.radius) {
@@ -1526,7 +1553,6 @@
           if (state.popups[i].life <= 0) state.popups.splice(i, 1);
         }
 
-        // Оновлюємо HUD
         ui.money.textContent = `${state.money} ₴`;
         ui.combo.textContent = `x${state.combo}`;
         const m = Math.floor(state.timeLeft / 60);
@@ -1547,7 +1573,7 @@
       }
 
       // ============================================================
-      // 8. РЕНДЕР (ГАРАНТОВАНО КОНТРАСТНІ ДОРОГИ, БУДІВЛІ ТА КУР'ЄРИ)
+      // 8. РЕНДЕР
       // ============================================================
       function drawCourier(x, y, angle, bagColor, vehicleId, isPlayer, speed, walkPhase) {
         const clothColor = isPlayer ? CLOTHES[save.coatLevel].color : '#1e293b';
@@ -1558,7 +1584,6 @@
         }
         ctx.rotate(angle);
 
-        // Тінь
         ctx.fillStyle = 'rgba(0,0,0,0.38)';
         ctx.beginPath(); ctx.ellipse(-2, 4, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -1582,7 +1607,6 @@
             ctx.fillRect(9, -6, 9, 12);
           }
 
-          // Ноги (анімація кроків для пішого)
           if (vehicleId === 'foot') {
             const swing = speed > 15 ? Math.sin(walkPhase) * 6 : 0;
             ctx.fillStyle = '#0f172a';
@@ -1590,17 +1614,14 @@
             ctx.beginPath(); ctx.arc(-swing, 6, 4.2, 0, Math.PI * 2); ctx.fill();
           }
 
-          // Плечі кур'єра
           ctx.fillStyle = clothColor;
           ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.roundRect(-5, -10, 12, 20, 5); ctx.fill(); ctx.stroke();
 
-          // Голова
           ctx.fillStyle = '#fde68a';
           ctx.beginPath(); ctx.arc(5, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-          // Терморюкзак чітко НА СПИНІ (позаду голови)
           ctx.fillStyle = bagColor;
           ctx.strokeStyle = '#0f172a';
           ctx.lineWidth = 1.8;
@@ -1620,13 +1641,11 @@
         const sy = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
         ctx.translate(Math.round(w / 2 - state.cam.x + sx), Math.round(h / 2 - state.cam.y + sy));
 
-        // 1. Парки
         ctx.fillStyle = pal.park;
         for (const pk of PARKS) {
           ctx.beginPath(); ctx.roundRect(pk.x, pk.y, pk.w, pk.h, 18); ctx.fill();
         }
 
-        // 2. Тротуари та проспекти
         ctx.fillStyle = pal.sidewalk;
         for (const rx of ROAD_X) ctx.fillRect(rx - ROAD_W / 2 - 18, 0, ROAD_W + 36, WORLD_H);
         for (const ry of ROAD_Y) ctx.fillRect(0, ry - ROAD_W / 2 - 18, WORLD_W, ROAD_W + 36);
@@ -1635,7 +1654,6 @@
         for (const rx of ROAD_X) ctx.fillRect(rx - ROAD_W / 2, 0, ROAD_W, WORLD_H);
         for (const ry of ROAD_Y) ctx.fillRect(0, ry - ROAD_W / 2, WORLD_W, ROAD_W);
 
-        // Розмітка
         ctx.strokeStyle = pal.stripe;
         ctx.lineWidth = 3;
         ctx.setLineDash([22, 18]);
@@ -1647,7 +1665,6 @@
         }
         ctx.setLineDash([]);
 
-        // 3. Дніпро та мости
         ctx.fillStyle = pal.water;
         ctx.fillRect(RIVER_X, 0, RIVER_W, WORLD_H);
         ctx.fillStyle = pal.road;
@@ -1659,13 +1676,11 @@
           ctx.fillStyle = pal.road;
         }
 
-        // 4. Назви районів
         ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
         ctx.font = '900 38px Inter, sans-serif';
         ctx.textAlign = 'center';
         for (const d of DISTRICTS) ctx.fillText(d.name, d.x, d.y);
 
-        // 5. Контрастні 2.5D-будівлі
         for (const b of BUILDINGS) {
           ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
           ctx.fillRect(b.x + 12, b.y + 14, b.w, b.h);
@@ -1677,7 +1692,6 @@
           ctx.beginPath(); ctx.roundRect(b.x + 12, b.y + 12, b.w - 24, b.h - 24, 6); ctx.fill();
         }
 
-        // 6. Ями
         for (const hz of HAZARDS) {
           ctx.fillStyle = '#020617';
           ctx.strokeStyle = '#ef4444';
@@ -1685,7 +1699,6 @@
           ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
 
-        // 7. Хаби McDonald's / KFC / OKKO / WOG
         for (const hb of HUBS) {
           ctx.strokeStyle = hb.kind === 'fuel' ? 'rgba(251, 146, 60, 0.8)' : 'rgba(56, 189, 248, 0.55)';
           ctx.lineWidth = 2.5;
@@ -1715,7 +1728,6 @@
           }
         }
 
-        // 8. Доступні замовлення
         for (const o of state.orders) {
           const col = o.type === 'bolt' ? COLORS.bolt : COLORS.glovo;
           ctx.fillStyle = col;
@@ -1736,7 +1748,6 @@
           ctx.fillText(label, o.x, o.y - 25);
         }
 
-        // 9. Активні точки доставки та напрямні
         const p = state.player;
         p.activeOrders.forEach((ao, idx) => {
           const col = ao.type === 'bolt' ? COLORS.bolt : COLORS.glovo;
@@ -1756,7 +1767,6 @@
           ctx.fillText(`#${idx + 1}`, ao.dropX, ao.dropY + 4);
         });
 
-        // 10. Самокатчики (небезпека -1 життя)
         for (const sc of state.scooters) {
           ctx.save();
           ctx.translate(sc.x, sc.y);
@@ -1774,14 +1784,12 @@
           ctx.restore();
         }
 
-        // 11. Конкуренти та гравець
         const walkPhase = performance.now() * 0.015;
         for (const r of state.rivals) {
           drawCourier(r.x, r.y, r.angle, r.type === 'bolt' ? COLORS.bolt : COLORS.glovo, 'bike', false, Math.hypot(r.vx, r.vy), walkPhase);
         }
         drawCourier(p.x, p.y, p.angle, state.app === 'bolt' ? COLORS.bolt : COLORS.glovo, activeVehicle().id, true, Math.hypot(p.vx, p.vy), walkPhase);
 
-        // Нікнейм над кур'єром
         ctx.font = '800 11px Inter, sans-serif';
         const nw = Math.max(46, ctx.measureText(save.nickname).width + 12);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
@@ -1790,7 +1798,6 @@
         ctx.textAlign = 'center';
         ctx.fillText(save.nickname, p.x, p.y - 31);
 
-        // Popups
         for (const pop of state.popups) {
           ctx.globalAlpha = Math.max(0, pop.life);
           ctx.fillStyle = pop.color;
@@ -1800,7 +1807,6 @@
         }
         ctx.restore();
 
-        // 12. Опади (поверх сцени)
         if (weather.current.id !== 'clear') {
           for (const d of state.drops) {
             if (weather.current.id === 'rain') {
@@ -1818,7 +1824,6 @@
           }
         }
 
-        // 13. Міні-мапа у правому верхньому куті
         const mm = isTouch ? 100 : 120;
         const mx = w - mm - 8;
         const my = 8;
@@ -1865,17 +1870,44 @@
       }
 
       // ============================================================
-      // 9. ПОДІЇ, РЕЄСТРАЦІЯ (НІК+ПАРОЛЬ) ТА GOOGLE-ВХІД
+      // 9. ХМАРНА РЕЄСТРАЦІЯ / ВХІД (FIREBASE FIRESTORE + GOOGLE)
       // ============================================================
-      function handleRegister() {
+      async function handleRegister() {
         const nick = (ui.authNick.value || '').trim().slice(0, 20);
         const pass = ui.authPass.value || '';
         if (nick.length < 2) { showToast('Введіть нікнейм (мін. 2 символи)'); return; }
         if (pass.length < 4) { showToast('Пароль має містити мін. 4 символи'); return; }
         const key = 'nick_' + nick.toLowerCase();
+
+        if (fbReady) {
+          try {
+            const ref = fbDb.collection('users').doc(key);
+            const doc = await ref.get();
+            if (doc.exists) {
+              showToast('Такий нікнейм вже зайнято — натисніть «Увійти»');
+              return;
+            }
+            const progress = { ...save, nickname: nick };
+            await ref.set({
+              passwordHash: simpleHash(pass),
+              provider: 'Нік+Пароль',
+              nickname: nick,
+              progress,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            currentUser = { key, nickname: nick, provider: 'Нік+Пароль', isCloud: true };
+            save = progress;
+            updateStartCard();
+            showToast('Акаунт створено у хмарі Firebase! ✅', '#16a34a');
+            return;
+          } catch (e) {
+            console.warn('Firebase register fallback:', e);
+            showToast('Увімкніть Firestore Database (Test mode) у Firebase!', '#ca8a04');
+          }
+        }
+
         const db = loadAccountsDB();
         if (db[key]) { showToast('Такий нікнейм вже зайнято — натисніть «Увійти»'); return; }
-
         db[key] = {
           passwordHash: simpleHash(pass),
           provider: 'Нік+Пароль',
@@ -1884,35 +1916,88 @@
           updatedAt: Date.now()
         };
         saveAccountsDB(db);
-        currentUser = { key, nickname: nick, provider: 'Нік+Пароль' };
+        currentUser = { key, nickname: nick, provider: 'Нік+Пароль', isCloud: false };
         save.nickname = nick;
         updateStartCard();
-        showToast(`Акаунт створено! Прогрес зберігається.`, '#16a34a');
+        showToast('Акаунт створено локально (налаштуйте Firestore).', '#ca8a04');
       }
 
-      function handleLogin() {
+      async function handleLogin() {
         const nick = (ui.authNick.value || '').trim().slice(0, 20);
         const pass = ui.authPass.value || '';
         if (!nick || !pass) { showToast('Введіть нікнейм та пароль'); return; }
         const key = 'nick_' + nick.toLowerCase();
+
+        if (fbReady) {
+          try {
+            const doc = await fbDb.collection('users').doc(key).get();
+            if (doc.exists) {
+              const acc = doc.data();
+              if (acc.passwordHash !== simpleHash(pass)) {
+                showToast('Невірний нікнейм або пароль');
+                return;
+              }
+              currentUser = { key, nickname: acc.nickname || nick, provider: 'Нік+Пароль', isCloud: true };
+              save = { ...createDefaultProgress(currentUser.nickname), ...(acc.progress || {}) };
+              updateStartCard();
+              showToast(`З поверненням із хмари, ${save.nickname}! ☁️`, '#16a34a');
+              return;
+            }
+          } catch (e) {
+            console.warn('Firebase login error:', e);
+          }
+        }
+
         const db = loadAccountsDB();
         const acc = db[key];
         if (!acc || acc.passwordHash !== simpleHash(pass)) {
           showToast('Невірний нікнейм або пароль');
           return;
         }
-        currentUser = { key, nickname: acc.nickname || nick, provider: 'Нік+Пароль' };
+        currentUser = { key, nickname: acc.nickname || nick, provider: 'Нік+Пароль', isCloud: false };
         save = { ...createDefaultProgress(currentUser.nickname), ...(acc.progress || {}) };
         updateStartCard();
         showToast(`З поверненням, ${save.nickname}!`, '#16a34a');
       }
 
-      function handleGoogleLogin() {
-        // У повністю автономному HTML-файлі без налаштованого домену Google Popup може блокуватися
-        showToast('У Preview вхід через Google може блокуватися. Скористайтесь «Нікнейм + Пароль»!', '#0284c7');
+      async function handleGoogleLogin() {
+        if (!fbReady) {
+          showToast('Firebase ще не завантажився. Спробуйте оновити сторінку.');
+          return;
+        }
+        try {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          const result = await fbAuth.signInWithPopup(provider);
+          const u = result.user;
+          const key = 'google_' + u.uid;
+          const nick = (u.displayName || 'Кур\'єр').slice(0, 20);
+          const ref = fbDb.collection('users').doc(key);
+          const doc = await ref.get();
+          if (doc.exists) {
+            const acc = doc.data();
+            save = { ...createDefaultProgress(acc.nickname || nick), ...(acc.progress || {}) };
+          } else {
+            save = { ...save, nickname: nick };
+            await ref.set({
+              nickname: nick,
+              provider: 'Google',
+              progress: { ...save },
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }
+          currentUser = { key, nickname: save.nickname, provider: 'Google', isCloud: true };
+          updateStartCard();
+          showToast(`Вітаємо через Google, ${save.nickname}! ☁️`, '#16a34a');
+        } catch (err) {
+          console.error('Google login error:', err);
+          showToast('Увімкніть Google у Firebase -> Authentication -> Sign-in method!', '#0284c7');
+        }
       }
 
-      function handleLogout() {
+      async function handleLogout() {
+        if (fbReady && fbAuth) {
+          try { await fbAuth.signOut(); } catch (_) {}
+        }
         currentUser = null;
         save = createDefaultProgress('Гість');
         ui.authNick.value = '';
@@ -1983,7 +2068,6 @@
         ui.btnAuthGoogle.addEventListener('click', handleGoogleLogin);
         ui.btnAuthLogout.addEventListener('click', handleLogout);
 
-        // Сенсорний джойстик
         ui.joystickZone.addEventListener('touchstart', e => {
           sfx.unlock(); e.preventDefault();
           const t = e.changedTouches[0]; const r = ui.joystickZone.getBoundingClientRect();
@@ -2008,7 +2092,6 @@
         ui.turboBtn.addEventListener('touchend', () => { joy.turbo = false; });
       }
 
-      // Запуск із захистом try/catch
       try {
         buildWorld();
         resizeCanvas();
