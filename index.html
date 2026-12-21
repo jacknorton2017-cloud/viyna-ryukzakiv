@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Війна Рюкзаків — Київ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    #game {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Усі модальні вікна гарантовано приховуються класом .hidden */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Верхній адаптивний HUD */
+    #hud {
+      position: fixed;
+      top: max(6px, env(safe-area-inset-top));
+      left: 6px;
+      right: 126px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .hud-row > * {
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .pill-small {
+      font-size: 9px;
+      color: #94a3b8;
+      font-weight: 600;
+      display: block;
+      line-height: 1.05;
+    }
+
+    .val-money { color: #2ce17b; font-size: 12.5px; }
+    .val-combo { color: #ffc244; font-size: 12px; }
+    .val-time { color: #f8fafc; font-size: 12.5px; }
+    .val-rating { color: #ff4d6d; font-size: 11.5px; }
+
+    .bar-wrap {
+      width: 56px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: #22c55e;
+      transition: width 0.1s linear, background 0.2s ease;
+    }
+
+    .app-badge {
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 11.5px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .app-badge.bolt { background: #2ce17b; color: #052e16; border-color: #bbf7d0; }
+    .app-badge.glovo { background: #ffc244; color: #2b1d00; border-color: #fef08a; }
+    .app-badge.locked { opacity: 0.72; cursor: not-allowed; }
+
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #slots-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .slot-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-left: 3.5px solid #64748b;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+
+    .slot-card.bolt { border-left-color: #2ce17b; }
+    .slot-card.glovo { border-left-color: #ffc244; }
+    .slot-card.empty { color: #cbd5e1; }
+
+    /* Тост-сповіщення */
+    #toast {
+      position: fixed;
+      bottom: max(155px, calc(140px + env(safe-area-inset-bottom)));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(239, 68, 68, 0.95);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Мобільні елементи керування */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+    }
+
+    #joystick-zone {
+      position: absolute;
+      left: 14px;
+      bottom: max(16px, calc(12px + env(safe-area-inset-bottom)));
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.48);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f8fafc, #64748b);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+      border: 2px solid #fff;
+      pointer-events: none;
+    }
+
+    .action-buttons {
+      position: absolute;
+      right: 14px;
+      bottom: max(18px, calc(14px + env(safe-area-inset-bottom)));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      min-width: 112px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      font-weight: 900;
+      font-size: 12px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    #btn-turbo { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #f8fafc; }
+    #btn-switch { background: linear-gradient(135deg, #2ce17b, #ffc244); color: #0b1019; }
+
+    /* Підказки ПК */
+    #pc-hints {
+      position: fixed;
+      left: 12px;
+      bottom: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: #e2e8f0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    kbd {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Модальні вікна */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 60;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+      margin-bottom: 6px;
+    }
+
+    .guest-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      margin-bottom: 8px;
+    }
+
+    .guest-badge.saved {
+      background: rgba(44, 225, 123, 0.18);
+      border-color: rgba(44, 225, 123, 0.55);
+      color: #86efac;
+    }
+
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 24px;
+      line-height: 1.1;
+      background: linear-gradient(90deg, #2ce17b, #ffc244);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    p.sub {
+      margin: 0 0 10px 0;
+      color: #cbd5e1;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-box .num { font-size: 15px; font-weight: 900; margin-top: 2px; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      margin: 10px 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .weather-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .weather-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .weather-chip.selected {
+      background: #38bdf8;
+      color: #082f49;
+      border-color: #bae6fd;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(2, 6, 23, 0.72);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: #38bdf8;
+    }
+
+    .list-grid { display: flex; flex-direction: column; gap: 6px; }
+
+    .shop-row {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shop-row.active-item { border-color: #2ce17b; background: rgba(44, 225, 123, 0.12); }
+    .shop-info b { font-size: 12.6px; display: block; color: #f8fafc; }
+    .shop-info span { font-size: 10.6px; color: #94a3b8; }
+
+    .btn-sm {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-weight: 900;
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-buy { background: linear-gradient(135deg, #2ce17b, #16a34a); color: #052e16; }
+    .btn-equip { background: #38bdf8; color: #082f49; }
+    .btn-google { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; width: 100%; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; }
+    .btn-danger { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); width: 100%; padding: 10px; }
+    .btn-active { background: rgba(44, 225, 123, 0.22); color: #86efac; border: 1px solid #2ce17b; cursor: default; }
+    .btn-sm:disabled { background: rgba(255, 255, 255, 0.12); color: #64748b; cursor: not-allowed; }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 13px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #06140c;
+      background: linear-gradient(90deg, #2ce17b, #ffc244);
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(44, 225, 123, 0.35);
+      margin-top: 8px;
+    }
+
+    .row-2 {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 900px), (pointer: coarse) {
+      #pc-hints { display: none; }
+      #hud { right: 112px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- Верхній HUD -->
+    <div id="hud">
+      <div class="hud-row">
+        <div class="pill"><div><span class="pill-small">Кур'єр</span><span style="font-size:11px;color:#38bdf8" id="hud-nick">Гість</span></div></div>
+        <div class="pill"><div><span class="pill-small">За зміну</span><span class="val-money" id="hud-money">0 ₴</span></div></div>
+        <div class="pill"><div><span class="pill-small">Комбо</span><span class="val-combo" id="hud-combo">x1</span></div></div>
+        <div class="pill"><div><span class="pill-small">Час</span><span class="val-time" id="hud-time">02:30</span></div></div>
+        <div class="pill"><div><span class="pill-small">Рейтинг</span><span class="val-rating" id="hud-lives">❤️❤️❤️</span></div></div>
+        <div class="pill"><div><span class="pill-small" id="hud-season-label">❄️ Зима</span><span style="font-size:10.5px;color:#38bdf8" id="hud-weather-label">Сніг x1.35</span></div></div>
+      </div>
+
+      <div class="hud-row">
+        <div class="pill">
+          <div>
+            <span class="pill-small" id="hud-res-label">Енергія 100%</span>
+            <div class="bar-wrap"><div class="bar-fill" id="hud-res-bar"></div></div>
+          </div>
+        </div>
+        <div class="pill"><div><span class="pill-small">Транспорт</span><span style="font-size:11px;color:#e2e8f0" id="hud-vehicle-label">Пішки</span></div></div>
+        <button id="hud-app-badge" class="app-badge bolt" type="button">BOLT</button>
+        <button id="btn-garage" class="icon-btn" type="button" title="Гараж">🛠️</button>
+        <button id="btn-profile" class="icon-btn" type="button" title="Профіль">👤</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Звук">🔊</button>
+      </div>
+
+      <div id="slots-panel"></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- Мобільні елементи керування -->
+    <div id="touch-controls">
+      <div id="joystick-zone"><div id="joystick-knob"></div></div>
+      <div class="action-buttons">
+        <button id="btn-turbo" class="touch-btn" type="button">⚡ ТУРБО</button>
+        <button id="btn-switch" class="touch-btn" type="button">BOLT / GLOVO</button>
+      </div>
+    </div>
+
+    <!-- Підказки ПК -->
+    <div id="pc-hints">
+      <kbd>WASD</kbd>/<kbd>↑↓←→</kbd> — рух &nbsp;|&nbsp;
+      <kbd>Shift</kbd> — турбо &nbsp;|&nbsp;
+      <kbd>E</kbd>/<kbd>Пробіл</kbd> — компанія
+    </div>
+
+    <!-- Головне меню -->
+    <div id="start-overlay" class="overlay">
+      <div class="card">
+        <span class="title-badge" id="start-season-badge">Київ • 4400×4400 px</span>
+        <div id="start-account-badge" class="guest-badge">⚠️ Гість • прогрес не зберігається</div>
+        <h1>Війна Рюкзаків</h1>
+        <p class="sub">
+          Велика стилізована карта Києва: <b>Сирець, Дорогожичі, Лук'янівка, Поділ, Оболонь, Центр, Вокзал, Печерськ</b>.
+          Максимум <b>2 замовлення</b> в одній компанії (<b>Bolt Food</b> або <b>Glovo</b>).
+          Оплата залежить від реальної відстані!
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span class="pill-small">Рекорд</span><div class="num" style="color:#ffc244" id="start-high">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Баланс</span><div class="num" style="color:#2ce17b" id="start-bank">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Транспорт</span><div class="num" style="font-size:12px;color:#38bdf8" id="start-vehicle">Пішки</div></div>
+          <div class="stat-box"><span class="pill-small">Коеф.</span><div class="num" style="color:#f472b6" id="start-coef">x1.00</div></div>
+        </div>
+
+        <div class="section-title"><span>Погода в Києві</span><span id="weather-source-label">Авто</span></div>
+        <div class="weather-row" id="start-weather-row"></div>
+
+        <button id="btn-play" class="primary-btn" type="button">ПОЧАТИ ЗМІНУ 🚀</button>
+        <div class="row-2">
+          <button id="btn-open-garage-start" class="btn-sm btn-equip" type="button" style="flex:1;padding:10px">🛠️ ГАРАЖ</button>
+          <button id="btn-open-profile-start" class="btn-sm" type="button" style="flex:1;padding:10px;background:rgba(255,255,255,0.12);color:#f8fafc;border:1px solid rgba(255,255,255,0.2)">👤 ПРОФІЛЬ / ВХІД</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Гараж / Магазин / Підсумок зміни -->
+    <div id="garage-overlay" class="overlay hidden">
+      <div class="card">
+        <span class="title-badge" id="garage-badge">Гараж та Магазин</span>
+        <h1 id="garage-title">Покращення кур'єра</h1>
+        <p class="sub" id="end-nick-line" style="display:none;margin-bottom:6px;font-weight:800;color:#38bdf8;"></p>
+
+        <div class="stats-grid" id="end-stats-grid" style="display:none">
+          <div class="stat-box"><span class="pill-small">За зміну</span><div class="num" style="color:#2ce17b" id="stat-earned">+0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Заг. баланс</span><div class="num" style="color:#38bdf8" id="stat-balance">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Доставлено</span><div class="num" style="color:#f8fafc" id="stat-delivered">0</div></div>
+          <div class="stat-box"><span class="pill-small">Рекорд</span><div class="num" style="color:#ffc244" id="stat-high">0 ₴</div></div>
+        </div>
+
+        <div class="section-title"><span>Екіпірування (для пішого)</span><span style="color:#2ce17b" id="shop-bank">Баланс: 0 ₴</span></div>
+        <div class="list-grid" id="gear-list"></div>
+
+        <div class="section-title"><span>Транспорт</span><span>Пішки → Вело → Авто</span></div>
+        <div class="list-grid" id="vehicle-list"></div>
+
+        <button id="btn-close-garage" class="primary-btn" type="button">ПОВЕРНУТИСЯ В ГРУ ▶</button>
+      </div>
+    </div>
+
+    <!-- Профіль / Реєстрація / Вхід -->
+    <div id="profile-overlay" class="overlay hidden">
+      <div class="card" style="max-width:440px">
+        <span class="title-badge">Профіль кур'єра</span>
+        <div id="prof-account-badge" class="guest-badge">⚠️ Гість • прогрес не зберігається</div>
+        <h1>Вхід та Реєстрація</h1>
+        <p class="sub">
+          У режимі <b>«Гість»</b> можна грати одразу, але прогрес діє лише до виходу.
+          Щоб <b>зберігати баланс, рекорд і прокачку</b> — увійдіть або зареєструйтеся.
+        </p>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="stat-box"><span class="pill-small">Змін</span><div class="num" style="color:#38bdf8" id="prof-shifts">0</div></div>
+          <div class="stat-box"><span class="pill-small">Всього ₴</span><div class="num" style="color:#2ce17b" id="prof-total-earned">0 ₴</div></div>
+          <div class="stat-box"><span class="pill-small">Замовлень</span><div class="num" style="color:#ffc244" id="prof-orders">0</div></div>
+        </div>
+
+        <div class="section-title"><span>Варіант А: Нікнейм + Пароль</span></div>
+        <input id="auth-nick" class="input-field" type="text" maxlength="20" placeholder="Ваш нікнейм (наприклад, LisNyk)" />
+        <input id="auth-pass" class="input-field" type="password" placeholder="Пароль (мін. 4 символи)" />
+        <div class="row-2" style="margin-bottom:10px;">
+          <button id="btn-auth-register" class="btn-sm btn-buy" type="button" style="flex:1;padding:10px">Зареєструватися</button>
+          <button id="btn-auth-login" class="btn-sm btn-equip" type="button" style="flex:1;padding:10px">Увійти</button>
+        </div>
+
+        <div class="section-title"><span>Варіант Б: Google-акаунт</span></div>
+        <button id="btn-auth-google" class="btn-sm btn-google" type="button" style="margin-bottom:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-.9 2.3-2 3l3.2 2.5c1.9-1.7 3-4.3 3-7.4 0-.7-.1-1.4-.2-2H12z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H3v2.6C4.6 19.7 8 22 12 22z"/><path fill="#4A90E2" d="M6.3 13.9c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.5H3C2.4 8.8 2 10.3 2 12s.4 3.2 1 4.5l3.3-2.6z"/><path fill="#FBBC05" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8C16.9 3 14.7 2 12 2 8 2 4.6 4.3 3 7.5l3.3 2.6c.8-2.4 3.1-4.2 5.7-4.2z"/></svg>
+          Увійти через Google
+        </button>
+
+        <button id="btn-auth-logout" class="btn-sm btn-danger hidden" type="button" style="margin-bottom:8px;">Вийти з акаунта (режим Гість)</button>
+        <button id="btn-close-profile" class="primary-btn" type="button">ЗАКРИТИ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. КОНСТАНТИ, ТРАНСПОРТ, ЕКІПІРУВАННЯ ТА СЕЗОНИ
+      // ============================================================
+      const ACCOUNTS_KEY = 'vr_accounts_v2';
+      const WORLD_W = 4400;
+      const WORLD_H = 4400;
+      const ROAD_W = 190;
+      const SHIFT_DURATION = 150;
+      const FUEL_PRICE_PER_PCT = 1; // 1 ₴ за кожен 1% (100% = 100 ₴)
+
+      const ROAD_X = [450, 1000, 1550, 2100, 2650, 3200, 3750];
+      const ROAD_Y = [450, 1000, 1550, 2100, 2650, 3200, 3750];
+      const RIVER_X = 3380;
+      const RIVER_W = 300;
+      const BRIDGES_Y = [1000, 2100, 3200];
+
+      const VEHICLES = [
+        { id: 'foot', name: 'Пішки', price: 0, speed: 185, turboMult: 1.48, radius: 15, resType: 'stamina', resLabel: 'Енергія', resColor: '#22c55e', minDist: 550, maxDist: 1200, payLabel: '41–74 ₴', protect: 0.0, drainMove: 2.2, drainTurbo: 10.5, desc: 'Стартовий варіант • маршрути 550–1200 м' },
+        { id: 'bike', name: 'Велосипед', price: 250, speed: 265, turboMult: 1.42, radius: 16, resType: 'stamina', resLabel: 'Енергія', resColor: '#4ade80', minDist: 900, maxDist: 1700, payLabel: '59–100 ₴', protect: 0.15, drainMove: 1.8, drainTurbo: 9.0, desc: 'Швидший • маршрути 900–1700 м' },
+        { id: 'ebike', name: 'Електробайк', price: 650, speed: 340, turboMult: 1.46, radius: 17, resType: 'battery', resLabel: 'Заряд 48V', resColor: '#38bdf8', minDist: 1200, maxDist: 2200, payLabel: '74–126 ₴', protect: 0.25, drainMove: 1.6, drainTurbo: 8.2, desc: 'Безкоштовна зарядка на McDonald\'s / KFC' },
+        { id: 'scooter', name: 'Скутер', price: 1300, speed: 400, turboMult: 1.38, radius: 18, resType: 'fuel', resLabel: 'Пальне', resColor: '#fb923c', minDist: 1600, maxDist: 2900, payLabel: '95–163 ₴', protect: 0.35, drainMove: 1.5, drainTurbo: 7.2, desc: 'Пальне 1₴/1% на АЗС OKKO / WOG' },
+        { id: 'moto', name: 'Мотоцикл', price: 2500, speed: 465, turboMult: 1.40, radius: 19, resType: 'fuel', resLabel: 'Пальне', resColor: '#f97316', minDist: 2000, maxDist: 3500, payLabel: '116–194 ₴', protect: 0.45, drainMove: 1.7, drainTurbo: 7.6, desc: 'Дуже швидко • пальне 1₴/1% на АЗС' },
+        { id: 'car', name: 'Авто', price: 4400, speed: 520, turboMult: 1.30, radius: 22, resType: 'fuel', resLabel: 'Пальне', resColor: '#ef4444', minDist: 2400, maxDist: 4200, payLabel: '137–230 ₴', protect: 0.90, drainMove: 1.9, drainTurbo: 8.0, desc: 'Макс. захист від погоди та доходу' }
+      ];
+
+      const SHOES = [
+        { name: 'Базові кросівки', price: 0, speedBonus: 0, grip: 0.0 },
+        { name: 'Треккінгові кросівки', price: 140, speedBonus: 28, grip: 0.32 },
+        { name: 'Мембранні черевики', price: 320, speedBonus: 54, grip: 0.65 }
+      ];
+
+      const CLOTHES = [
+        { name: 'Вітровка', price: 0, color: '#334155', resist: 0.0, tipBonus: 0.0 },
+        { name: 'Дощовик', price: 160, color: '#0ea5e9', resist: 0.45, tipBonus: 0.1 },
+        { name: 'Термокуртка', price: 380, color: '#10b981', resist: 0.80, tipBonus: 0.22 }
+      ];
+
+      const DISTRICTS = [
+        { name: 'СИРЕЦЬ', x: 725, y: 725 },
+        { name: 'ДОРОГОЖИЧІ', x: 1825, y: 725 },
+        { name: 'ОБОЛОНЬ', x: 2925, y: 725 },
+        { name: 'ЛУК\'ЯНІВКА', x: 1275, y: 1825 },
+        { name: 'ПОДІЛ', x: 2375, y: 1825 },
+        { name: 'ВОКЗАЛ', x: 725, y: 2925 },
+        { name: 'ЦЕНТР', x: 1825, y: 2925 },
+        { name: 'ПЕЧЕРСЬК', x: 2925, y: 2925 }
+      ];
+
+      const HUBS = [
+        { x: 1550, y: 1550, name: "McDonald's", icon: 'M', color: '#ffc72c', text: '#da291c', kind: 'charge' },
+        { x: 2650, y: 1550, name: 'KFC', icon: 'K', color: '#e4002b', text: '#ffffff', kind: 'charge' },
+        { x: 1000, y: 2650, name: 'OKKO', icon: '⛽', color: '#16a34a', text: '#ffffff', kind: 'fuel' },
+        { x: 2650, y: 3200, name: 'WOG', icon: '⛽', color: '#0ea5e9', text: '#ffffff', kind: 'fuel' }
+      ];
+
+      const CLIENT_NAMES = ['Андрій', 'Олена', 'Максим', 'Ірина', 'Дмитро', 'Софія', 'Влад', 'Наталя', 'Тарас', 'Вікторія'];
+
+      const COLORS = {
+        bolt: '#2ce17b',
+        glovo: '#ffc244',
+        danger: '#ff4d6d'
+      };
+
+      function detectSeason() {
+        const m = new Date().getMonth();
+        if (m === 11 || m <= 1) return { id: 'winter', name: 'Зима', icon: '❄️', defaultW: 'snow', baseTemp: 0 };
+        if (m >= 2 && m <= 4) return { id: 'spring', name: 'Весна', icon: '🌱', defaultW: 'rain', baseTemp: 11 };
+        if (m >= 5 && m <= 7) return { id: 'summer', name: 'Літо', icon: '☀️', defaultW: 'clear', baseTemp: 24 };
+        return { id: 'autumn', name: 'Осінь', icon: '🍂', defaultW: 'rain', baseTemp: 9 };
+      }
+
+      const SEASON = detectSeason();
+      const SEASON_PALETTES = {
+        winter: { ground: '#cbd5e1', road: '#1e293b', sidewalk: '#64748b', stripe: '#94a3b8', park: '#94a3b8', water: '#1d4ed8', bWall: '#334155', bRoof: '#475569', bEdge: '#0f172a' },
+        spring: { ground: '#334155', road: '#111827', sidewalk: '#475569', stripe: '#e2e8f0', park: '#16a34a', water: '#0284c7', bWall: '#334155', bRoof: '#475569', bEdge: '#0f172a' },
+        summer: { ground: '#334155', road: '#111827', sidewalk: '#475569', stripe: '#f8fafc', park: '#15803d', water: '#0284c7', bWall: '#334155', bRoof: '#64748b', bEdge: '#0f172a' },
+        autumn: { ground: '#3f3f46', road: '#111827', sidewalk: '#52525b', stripe: '#cbd5e1', park: '#ca8a04', water: '#0369a1', bWall: '#3f3f46', bRoof: '#52525b', bEdge: '#09090b' }
+      };
+
+      const WEATHER_TYPES = {
+        clear: { id: 'clear', label: 'Ясно', icon: '☀️', coef: 1.0, slip: 0.0 },
+        rain: { id: 'rain', label: 'Дощ', icon: '🌧️', coef: 1.22, slip: 0.30 },
+        snow: { id: 'snow', label: 'Сніг', icon: '❄️', coef: 1.35, slip: 0.45 },
+        ice: { id: 'ice', label: 'Ожеледь', icon: '🧊', coef: 1.50, slip: 0.68 }
+      };
+
+      const weather = { mode: 'auto', current: WEATHER_TYPES[SEASON.defaultW], temp: SEASON.baseTemp };
+
+      // ============================================================
+      // 2. ЗВУК (Web Audio API)
+      // ============================================================
+      class SoundFX {
+        constructor() { this.ctx = null; this.muted = false; }
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const A = window.AudioContext || window.webkitAudioContext;
+              if (A) this.ctx = new A();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (_) {}
+        }
+        tone(f, d = 0.08, type = 'sine', vol = 0.06) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = type; o.frequency.value = f;
+            g.gain.setValueAtTime(vol, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + d);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(); o.stop(this.ctx.currentTime + d);
+          } catch (_) {}
+        }
+        pickup() { this.tone(620, 0.08, 'triangle', 0.08); setTimeout(() => this.tone(880, 0.09, 'triangle', 0.08), 55); }
+        deliver() { this.tone(523, 0.08, 'sine', 0.09); setTimeout(() => this.tone(784, 0.14, 'triangle', 0.1), 70); }
+        hit() { this.tone(140, 0.18, 'sawtooth', 0.09); }
+        blocked() { this.tone(190, 0.12, 'sawtooth', 0.06); }
+        switchApp() { this.tone(480, 0.06, 'square', 0.04); }
+      }
+      const sfx = new SoundFX();
+
+      // ============================================================
+      // 3. СИСТЕМА ГОСТЯ ТА АКАУНТІВ (vr_accounts_v2)
+      //    - Гість: ТІЛЬКИ в оперативній пам'яті (не зберігається!)
+      //    - Зареєстрований: Нікнейм+Пароль або Google-акаунт
+      // ============================================================
+      function createDefaultProgress(nick = 'Гість') {
+        return {
+          nickname: nick,
+          balance: 0,
+          bestShift: 0,
+          totalEarned: 0,
+          totalOrders: 0,
+          shiftsCount: 0,
+          ownedVehicles: ['foot'],
+          activeVehicle: 'foot',
+          shoeLevel: 0,
+          coatLevel: 0
+        };
+      }
+
+      let currentUser = null; // null = режим Гість; { key, nickname, provider }
+      let save = createDefaultProgress('Гість');
+
+      function loadAccountsDB() {
+        try {
+          const raw = localStorage.getItem(ACCOUNTS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveAccountsDB(db) {
+        try {
+          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(db));
+        } catch (_) {}
+      }
+
+      function simpleHash(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      function persistIfRegistered() {
+        if (!currentUser) return; // У режимі «Гість» НЕ зберігаємо!
+        const db = loadAccountsDB();
+        if (!db[currentUser.key]) db[currentUser.key] = { passwordHash: '', provider: currentUser.provider };
+        db[currentUser.key].progress = { ...save };
+        db[currentUser.key].nickname = save.nickname;
+        db[currentUser.key].updatedAt = Date.now();
+        saveAccountsDB(db);
+      }
+
+      function activeVehicle() {
+        return VEHICLES.find(v => v.id === save.activeVehicle) || VEHICLES[0];
+      }
+
+      // ============================================================
+      // 4. ГЕНЕРАЦІЯ СВІТУ (БУДІВЛІ, ПАРКИ, ЯМИ)
+      // ============================================================
+      const BUILDINGS = [];
+      const PARKS = [];
+      const HAZARDS = [];
+
+      function buildWorld() {
+        BUILDINGS.length = 0;
+        PARKS.length = 0;
+        HAZARDS.length = 0;
+
+        for (let ix = 0; ix < ROAD_X.length - 1; ix++) {
+          for (let iy = 0; iy < ROAD_Y.length - 1; iy++) {
+            const x1 = ROAD_X[ix] + ROAD_W / 2 + 24;
+            const y1 = ROAD_Y[iy] + ROAD_W / 2 + 24;
+            const x2 = ROAD_X[ix + 1] - ROAD_W / 2 - 24;
+            const y2 = ROAD_Y[iy + 1] - ROAD_W / 2 - 24;
+            const bw = x2 - x1;
+            const bh = y2 - y1;
+            if (bw < 60 || bh < 60) continue;
+            if (x2 > RIVER_X - 40 && x1 < RIVER_X + RIVER_W + 40) continue;
+
+            if ((ix + iy) % 5 === 0) {
+              PARKS.push({ x: x1, y: y1, w: bw, h: bh });
+              continue;
+            }
+
+            // 2.5D-будівля всередині кварталу
+            const pad = 16;
+            BUILDINGS.push({
+              x: x1 + pad,
+              y: y1 + pad,
+              w: bw - pad * 2,
+              h: bh - pad * 2
+            });
+          }
+        }
+
+        // Ями на дорогах (небезпека -1 життя)
+        for (let i = 0; i < 18; i++) {
+          const horiz = i % 2 === 0;
+          const x = horiz ? (580 + (i * 157) % 2400) : ROAD_X[i % ROAD_X.length] + ((i % 3) - 1) * 44;
+          const y = horiz ? ROAD_Y[i % ROAD_Y.length] + ((i % 3) - 1) * 44 : (580 + (i * 211) % 3000);
+          if (x > RIVER_X - 40 && x < RIVER_X + RIVER_W + 40) continue;
+          HAZARDS.push({ x, y, r: 22, kind: 'pothole' });
+        }
+      }
+
+      // Колізія кола з прямокутником (тверді стіни будівель)
+      function resolveCircleRect(obj, rx, ry, rw, rh, rad) {
+        const cx = Math.max(rx, Math.min(obj.x, rx + rw));
+        const cy = Math.max(ry, Math.min(obj.y, ry + rh));
+        const dx = obj.x - cx;
+        const dy = obj.y - cy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= rad * rad) return false;
+        const d = Math.sqrt(d2);
+        if (d > 0.0001) {
+          const push = rad - d;
+          obj.x += (dx / d) * push;
+          obj.y += (dy / d) * push;
+        } else {
+          // Виштовхуємо найкоротшим шляхом назовні
+          const left = obj.x - rx;
+          const right = rx + rw - obj.x;
+          const top = obj.y - ry;
+          const bottom = ry + rh - obj.y;
+          const minSide = Math.min(left, right, top, bottom);
+          if (minSide === left) obj.x = rx - rad;
+          else if (minSide === right) obj.x = rx + rw + rad;
+          else if (minSide === top) obj.y = ry - rad;
+          else obj.y = ry + rh + rad;
+        }
+        return true;
+      }
+
+      function applyCollisions(obj, rad) {
+        // Межі світу
+        obj.x = Math.max(rad + 30, Math.min(WORLD_W - rad - 30, obj.x));
+        obj.y = Math.max(rad + 30, Math.min(WORLD_H - rad - 30, obj.y));
+
+        // Будівлі
+        for (const b of BUILDINGS) {
+          resolveCircleRect(obj, b.x, b.y, b.w, b.h, rad);
+        }
+
+        // Дніпро (поза мостами — тверда стіна)
+        const onBridge = BRIDGES_Y.some(by => Math.abs(obj.y - by) < ROAD_W / 2 - rad * 0.4);
+        if (!onBridge) {
+          resolveCircleRect(obj, RIVER_X, 0, RIVER_W, WORLD_H, rad);
+        }
+      }
+
+      function dist(x1, y1, x2, y2) {
+        return Math.hypot(x2 - x1, y2 - y1);
+      }
+
+      function formatDist(m) {
+        return m >= 1000 ? `${(m / 1000).toFixed(1)} км` : `${Math.round(m)} м`;
+      }
+
+      function isFreePoint(x, y, pad = 28) {
+        if (x < 120 || x > WORLD_W - 120 || y < 120 || y > WORLD_H - 120) return false;
+        if (x > RIVER_X - pad && x < RIVER_X + RIVER_W + pad) return false;
+        for (const b of BUILDINGS) {
+          if (x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad) return false;
+        }
+        return true;
+      }
+
+      // ============================================================
+      // 5. DOM ТА СТАН ГРИ
+      // ============================================================
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
+
+      const ui = {
+        nick: document.getElementById('hud-nick'),
+        money: document.getElementById('hud-money'),
+        combo: document.getElementById('hud-combo'),
+        time: document.getElementById('hud-time'),
+        lives: document.getElementById('hud-lives'),
+        seasonLabel: document.getElementById('hud-season-label'),
+        weatherLabel: document.getElementById('hud-weather-label'),
+        resLabel: document.getElementById('hud-res-label'),
+        resBar: document.getElementById('hud-res-bar'),
+        vehicleLabel: document.getElementById('hud-vehicle-label'),
+        appBadge: document.getElementById('hud-app-badge'),
+        slotsPanel: document.getElementById('slots-panel'),
+        toast: document.getElementById('toast'),
+        garageBtn: document.getElementById('btn-garage'),
+        profileBtn: document.getElementById('btn-profile'),
+        muteBtn: document.getElementById('btn-mute'),
+        touchControls: document.getElementById('touch-controls'),
+        joystickZone: document.getElementById('joystick-zone'),
+        joystickKnob: document.getElementById('joystick-knob'),
+        turboBtn: document.getElementById('btn-turbo'),
+        switchBtn: document.getElementById('btn-switch'),
+        startOverlay: document.getElementById('start-overlay'),
+        garageOverlay: document.getElementById('garage-overlay'),
+        profileOverlay: document.getElementById('profile-overlay'),
+        startSeasonBadge: document.getElementById('start-season-badge'),
+        startAccountBadge: document.getElementById('start-account-badge'),
+        profAccountBadge: document.getElementById('prof-account-badge'),
+        startHigh: document.getElementById('start-high'),
+        startBank: document.getElementById('start-bank'),
+        startVehicle: document.getElementById('start-vehicle'),
+        startCoef: document.getElementById('start-coef'),
+        weatherSourceLabel: document.getElementById('weather-source-label'),
+        startWeatherRow: document.getElementById('start-weather-row'),
+        playBtn: document.getElementById('btn-play'),
+        openGarageStart: document.getElementById('btn-open-garage-start'),
+        openProfileStart: document.getElementById('btn-open-profile-start'),
+        closeGarageBtn: document.getElementById('btn-close-garage'),
+        garageBadge: document.getElementById('garage-badge'),
+        garageTitle: document.getElementById('garage-title'),
+        endNickLine: document.getElementById('end-nick-line'),
+        endStatsGrid: document.getElementById('end-stats-grid'),
+        statEarned: document.getElementById('stat-earned'),
+        statBalance: document.getElementById('stat-balance'),
+        statDelivered: document.getElementById('stat-delivered'),
+        statHigh: document.getElementById('stat-high'),
+        shopBank: document.getElementById('shop-bank'),
+        gearList: document.getElementById('gear-list'),
+        vehicleList: document.getElementById('vehicle-list'),
+        profShifts: document.getElementById('prof-shifts'),
+        profTotalEarned: document.getElementById('prof-total-earned'),
+        profOrders: document.getElementById('prof-orders'),
+        authNick: document.getElementById('auth-nick'),
+        authPass: document.getElementById('auth-pass'),
+        btnAuthRegister: document.getElementById('btn-auth-register'),
+        btnAuthLogin: document.getElementById('btn-auth-login'),
+        btnAuthGoogle: document.getElementById('btn-auth-google'),
+        btnAuthLogout: document.getElementById('btn-auth-logout'),
+        btnCloseProfile: document.getElementById('btn-close-profile')
+      };
+
+      const keys = {};
+      const joy = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0, turbo: false };
+
+      let toastTimer = null;
+      function showToast(msg, bg = 'rgba(239,68,68,0.95)') {
+        ui.toast.textContent = msg;
+        ui.toast.style.background = bg;
+        ui.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2500);
+      }
+
+      const state = {
+        running: false,
+        paused: false,
+        rafId: null,
+        lastTs: 0,
+        timeLeft: SHIFT_DURATION,
+        money: 0,
+        delivered: 0,
+        combo: 1,
+        maxCombo: 1,
+        lives: 3,
+        app: 'bolt',
+        resource: 100,
+        fuelFrac: 0,
+        fuelToastTimer: 0,
+        spawnTimer: 0,
+        hitCooldown: 0,
+        shake: 0,
+        player: { x: 1550, y: 1550, vx: 0, vy: 0, angle: 0, activeOrders: [] },
+        cam: { x: 1550, y: 1550 },
+        orders: [],
+        rivals: [],
+        scooters: [],
+        popups: [],
+        drops: []
+      };
+
+      function initWeatherDrops() {
+        state.drops = [];
+        for (let i = 0; i < 65; i++) {
+          state.drops.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            sp: 180 + Math.random() * 200,
+            r: 1.5 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function addPopup(x, y, text, color, size = 13) {
+        state.popups.push({ x, y, text, color, size, life: 1.1 });
+      }
+
+      function updateAccountBadges() {
+        const isReg = Boolean(currentUser);
+        const text = isReg
+          ? `✅ Збережено: ${currentUser.nickname} (${currentUser.provider})`
+          : '⚠️ Гість • прогрес не зберігається';
+
+        [ui.startAccountBadge, ui.profAccountBadge].forEach(el => {
+          if (!el) return;
+          el.textContent = text;
+          el.classList.toggle('saved', isReg);
+        });
+
+        ui.nick.textContent = save.nickname;
+        ui.btnAuthLogout.classList.toggle('hidden', !isReg);
+        ui.profShifts.textContent = `${save.shiftsCount}`;
+        ui.profTotalEarned.textContent = `${save.totalEarned} ₴`;
+        ui.profOrders.textContent = `${save.totalOrders}`;
+      }
+
+      function updateStartCard() {
+        const v = activeVehicle();
+        ui.startHigh.textContent = `${save.bestShift} ₴`;
+        ui.startBank.textContent = `${save.balance} ₴`;
+        ui.startVehicle.textContent = v.name;
+        ui.startCoef.textContent = `x${weather.current.coef.toFixed(2)}`;
+        ui.startSeasonBadge.textContent = `Київ • ${SEASON.icon} ${SEASON.name} • ${weather.current.icon} ${weather.current.label}`;
+        ui.seasonLabel.textContent = `${SEASON.icon} ${SEASON.name}`;
+        ui.weatherLabel.textContent = `${weather.current.label} x${weather.current.coef.toFixed(2)}`;
+        ui.weatherSourceLabel.textContent = weather.mode === 'auto' ? 'Авто' : 'Тест';
+        updateAccountBadges();
+      }
+
+      function populateWeatherButtons() {
+        ui.startWeatherRow.innerHTML = '';
+        [['auto', '🌐 Авто'], ['clear', '☀️ Ясно'], ['rain', '🌧️ Дощ'], ['snow', '❄️ Сніг'], ['ice', '🧊 Ожеледь']].forEach(([key, label]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'weather-chip' + (weather.mode === key ? ' selected' : '');
+          btn.textContent = label;
+          btn.addEventListener('click', () => {
+            weather.mode = key;
+            weather.current = key === 'auto' ? WEATHER_TYPES[SEASON.defaultW] : WEATHER_TYPES[key];
+            populateWeatherButtons();
+            updateStartCard();
+          });
+          ui.startWeatherRow.appendChild(btn);
+        });
+      }
+
+      function renderGarage() {
+        ui.shopBank.textContent = `Баланс: ${save.balance} ₴`;
+        ui.gearList.innerHTML = '';
+        ui.vehicleList.innerHTML = '';
+
+        const nextShoe = SHOES[save.shoeLevel + 1];
+        const sRow = document.createElement('div');
+        sRow.className = 'shop-row';
+        sRow.innerHTML = `<div class="shop-info"><b>👟 Взуття: ${SHOES[save.shoeLevel].name}</b><span>+швидкість пішки, менше ковзання</span></div>`;
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button';
+        sBtn.className = 'btn-sm ' + (nextShoe ? 'btn-buy' : 'btn-active');
+        sBtn.textContent = nextShoe ? `${nextShoe.price} ₴` : 'МАКС';
+        sBtn.disabled = !nextShoe || save.balance < nextShoe.price;
+        if (nextShoe) {
+          sBtn.onclick = () => {
+            save.balance -= nextShoe.price;
+            save.shoeLevel++;
+            persistIfRegistered();
+            sfx.deliver();
+            renderGarage();
+            updateStartCard();
+          };
+        }
+        sRow.appendChild(sBtn);
+        ui.gearList.appendChild(sRow);
+
+        const nextCloth = CLOTHES[save.coatLevel + 1];
+        const cRow = document.createElement('div');
+        cRow.className = 'shop-row';
+        cRow.innerHTML = `<div class="shop-info"><b>🧥 Одяг: ${CLOTHES[save.coatLevel].name}</b><span>Захист від погоди та бонус до чайових</span></div>`;
+        const cBtn = document.createElement('button');
+        cBtn.type = 'button';
+        cBtn.className = 'btn-sm ' + (nextCloth ? 'btn-buy' : 'btn-active');
+        cBtn.textContent = nextCloth ? `${nextCloth.price} ₴` : 'МАКС';
+        cBtn.disabled = !nextCloth || save.balance < nextCloth.price;
+        if (nextCloth) {
+          cBtn.onclick = () => {
+            save.balance -= nextCloth.price;
+            save.coatLevel++;
+            persistIfRegistered();
+            sfx.deliver();
+            renderGarage();
+            updateStartCard();
+          };
+        }
+        cRow.appendChild(cBtn);
+        ui.gearList.appendChild(cRow);
+
+        VEHICLES.forEach(v => {
+          const owned = save.ownedVehicles.includes(v.id);
+          const eq = save.activeVehicle === v.id;
+          const row = document.createElement('div');
+          row.className = 'shop-row' + (eq ? ' active-item' : '');
+          row.innerHTML = `<div class="shop-info"><b>${v.name} — ${v.payLabel}</b><span>${v.desc}</span></div>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          if (eq) {
+            btn.className = 'btn-sm btn-active';
+            btn.textContent = 'АКТИВНО';
+          } else if (owned) {
+            btn.className = 'btn-sm btn-equip';
+            btn.textContent = 'ОБРАТИ';
+            btn.onclick = () => {
+              save.activeVehicle = v.id;
+              persistIfRegistered();
+              sfx.switchApp();
+              renderGarage();
+              updateStartCard();
+            };
+          } else {
+            btn.className = 'btn-sm btn-buy';
+            btn.textContent = `${v.price} ₴`;
+            btn.disabled = save.balance < v.price;
+            btn.onclick = () => {
+              save.balance -= v.price;
+              save.ownedVehicles.push(v.id);
+              save.activeVehicle = v.id;
+              persistIfRegistered();
+              sfx.deliver();
+              renderGarage();
+              updateStartCard();
+            };
+          }
+          row.appendChild(btn);
+          ui.vehicleList.appendChild(row);
+        });
+      }
+
+      function updateAppBadge() {
+        const locked = state.player.activeOrders.length > 0;
+        ui.appBadge.textContent = (state.app === 'bolt' ? 'BOLT' : 'GLOVO') + (locked ? ' 🔒' : '');
+        ui.appBadge.classList.toggle('bolt', state.app === 'bolt');
+        ui.appBadge.classList.toggle('glovo', state.app !== 'bolt');
+        ui.appBadge.classList.toggle('locked', locked);
+      }
+
+      function switchApp() {
+        if (!state.running) return;
+        sfx.unlock();
+        if (state.player.activeOrders.length > 0) {
+          sfx.blocked();
+          showToast('Спочатку достав активні замовлення!');
+          return;
+        }
+        state.app = state.app === 'bolt' ? 'glovo' : 'bolt';
+        sfx.switchApp();
+        updateAppBadge();
+        showToast(state.app === 'bolt' ? 'Компанія: BOLT FOOD' : 'Компанія: GLOVO', state.app === 'bolt' ? '#16a34a' : '#ca8a04');
+      }
+
+      // ============================================================
+      // 6. ЗАМОВЛЕННЯ, КОНКУРЕНТИ ТА САМОКАТЧИКИ
+      // ============================================================
+      function spawnOrder() {
+        if (state.orders.length >= 6) return;
+        const v = activeVehicle();
+        const p = state.player;
+        let ox = 1550, oy = 1550, ok = false;
+        for (let tries = 0; tries < 25; tries++) {
+          const rx = ROAD_X[Math.floor(Math.random() * ROAD_X.length)] + (Math.random() - 0.5) * 90;
+          const ry = ROAD_Y[Math.floor(Math.random() * ROAD_Y.length)] + (Math.random() - 0.5) * 90;
+          if (!isFreePoint(rx, ry, 24)) continue;
+          const d = dist(p.x, p.y, rx, ry);
+          if (d >= 220 && d <= 1600) { ox = rx; oy = ry; ok = true; break; }
+        }
+        if (!ok) return;
+
+        // Розраховуємо реальну відстань майбутньої доставки під поточний транспорт
+        let dx = ox, dy = oy;
+        let distM = Math.round(v.minDist + Math.random() * (v.maxDist - v.minDist));
+        for (let tries = 0; tries < 25; tries++) {
+          const tx = ROAD_X[Math.floor(Math.random() * ROAD_X.length)] + (Math.random() - 0.5) * 90;
+          const ty = ROAD_Y[Math.floor(Math.random() * ROAD_Y.length)] + (Math.random() - 0.5) * 90;
+          if (!isFreePoint(tx, ty, 24)) continue;
+          const d = dist(ox, oy, tx, ty);
+          if (d >= v.minDist && d <= v.maxDist) {
+            dx = tx; dy = ty; distM = Math.round(d); break;
+          }
+        }
+
+        const basePay = Math.round((12 + (distM / 1000) * 52) * weather.current.coef);
+        const type = Math.random() < 0.65 ? state.app : (state.app === 'bolt' ? 'glovo' : 'bolt');
+        state.orders.push({
+          id: Math.random().toString(36).slice(2),
+          x: ox, y: oy, dropX: dx, dropY: dy,
+          distM, reward: basePay, type
+        });
+      }
+
+      function spawnRivals() {
+        state.rivals = [];
+        ['bolt', 'glovo', 'bolt', 'glovo', 'bolt', 'glovo'].forEach((type, i) => {
+          state.rivals.push({
+            x: ROAD_X[i % ROAD_X.length],
+            y: ROAD_Y[(i * 2) % ROAD_Y.length],
+            vx: 0, vy: 0, angle: 0, type,
+            tx: ROAD_X[(i + 2) % ROAD_X.length],
+            ty: ROAD_Y[(i + 1) % ROAD_Y.length],
+            speed: 140 + (i % 3) * 28
+          });
+        });
+      }
+
+      function spawnScooters() {
+        state.scooters = [];
+        for (let i = 0; i < 9; i++) {
+          const horiz = i % 2 === 0;
+          const x = horiz ? (400 + Math.random() * 2700) : ROAD_X[i % ROAD_X.length] + (Math.random() - 0.5) * 90;
+          const y = horiz ? ROAD_Y[i % ROAD_Y.length] + (Math.random() - 0.5) * 90 : (400 + Math.random() * 3400);
+          const dir = Math.random() < 0.5 ? 1 : -1;
+          const speed = 225 + (i % 3) * 42;
+          state.scooters.push({
+            x, y,
+            vx: horiz ? dir * speed : 0,
+            vy: horiz ? 0 : dir * speed,
+            horiz,
+            angle: horiz ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2)
+          });
+        }
+      }
+
+      // ============================================================
+      // 7. ІГРОВИЙ ЦИКЛ ТА ФІЗИКА
+      // ============================================================
+      function startShift() {
+        sfx.unlock();
+        state.running = true;
+        state.paused = false;
+        state.timeLeft = SHIFT_DURATION;
+        state.money = 0;
+        state.delivered = 0;
+        state.combo = 1;
+        state.maxCombo = 1;
+        state.lives = 3;
+        state.resource = 100;
+        state.fuelFrac = 0;
+        state.fuelToastTimer = 0;
+        state.spawnTimer = 0;
+        state.hitCooldown = 0;
+        state.shake = 0;
+        state.orders = [];
+        state.popups = [];
+        state.player.x = 1550;
+        state.player.y = 1550;
+        state.player.vx = 0;
+        state.player.vy = 0;
+        state.player.angle = 0;
+        state.player.activeOrders = [];
+        state.cam.x = 1550;
+        state.cam.y = 1550;
+
+        spawnRivals();
+        spawnScooters();
+        for (let i = 0; i < 6; i++) spawnOrder();
+
+        ui.startOverlay.classList.add('hidden');
+        ui.garageOverlay.classList.add('hidden');
+        ui.profileOverlay.classList.add('hidden');
+        ui.touchControls.style.display = isTouch ? 'block' : 'none';
+        updateAppBadge();
+
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.lastTs = performance.now();
+        state.rafId = requestAnimationFrame(loop);
+      }
+
+      function endShift(reason) {
+        state.running = false;
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+
+        save.balance += state.money;
+        save.totalEarned += state.money;
+        save.totalOrders += state.delivered;
+        save.shiftsCount += 1;
+        if (state.money > save.bestShift) save.bestShift = state.money;
+        persistIfRegistered();
+        updateStartCard();
+
+        ui.touchControls.style.display = 'none';
+        ui.garageBadge.textContent = reason;
+        ui.garageTitle.textContent = 'Підсумок зміни та Гараж';
+        ui.endNickLine.textContent = currentUser
+          ? `✅ Збережено для ${save.nickname}`
+          : '⚠️ Режим Гість: прогрес не збережеться після виходу!';
+        ui.endNickLine.style.display = 'block';
+        ui.endStatsGrid.style.display = 'grid';
+        ui.statEarned.textContent = `+${state.money} ₴`;
+        ui.statBalance.textContent = `${save.balance} ₴`;
+        ui.statDelivered.textContent = `${state.delivered}`;
+        ui.statHigh.textContent = `${save.bestShift} ₴`;
+        ui.closeGarageBtn.textContent = 'НАСТУПНА ЗМІНА 🚀';
+        renderGarage();
+        ui.garageOverlay.classList.remove('hidden');
+      }
+
+      function loseLife(message, popupText) {
+        if (state.hitCooldown > 0) return;
+        state.hitCooldown = 1.8;
+        state.shake = 10;
+        state.lives = Math.max(0, state.lives - 1);
+        state.combo = 1;
+        sfx.hit();
+        addPopup(state.player.x, state.player.y - 26, popupText, COLORS.danger, 14);
+        showToast(message);
+        if (state.lives <= 0) endShift('Рейтинг впав до 0');
+      }
+
+      function update(dt) {
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          endShift('Час зміни вийшов');
+          return;
+        }
+        if (state.hitCooldown > 0) state.hitCooldown -= dt;
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
+        if (state.fuelToastTimer > 0) state.fuelToastTimer -= dt;
+
+        const v = activeVehicle();
+        const shoes = SHOES[save.shoeLevel];
+        const clothes = CLOTHES[save.coatLevel];
+        const p = state.player;
+
+        let ix = 0, iy = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+        if (joy.active) { ix = joy.dx; iy = joy.dy; }
+
+        const mag = Math.hypot(ix, iy);
+        if (mag > 1) { ix /= mag; iy /= mag; }
+
+        const isTurbo = (keys['ShiftLeft'] || keys['ShiftRight'] || joy.turbo) && state.resource > 2;
+        const baseSp = v.speed + (v.id === 'foot' ? shoes.speedBonus : 0);
+        const speed = baseSp * (isTurbo ? v.turboMult : 1) * (state.resource <= 1 ? 0.52 : 1);
+        const grip = Math.min(1, v.protect + (v.id === 'foot' ? shoes.grip : 0));
+        const smoothing = 1 - Math.exp(-(10 - weather.current.slip * 6 * (1 - grip)) * dt);
+
+        p.vx += (ix * speed - p.vx) * smoothing;
+        p.vy += (iy * speed - p.vy) * smoothing;
+
+        // Sub-stepping для абсолютно твердих стін
+        const steps = 3;
+        for (let s = 0; s < steps; s++) {
+          p.x += (p.vx * dt) / steps;
+          p.y += (p.vy * dt) / steps;
+          applyCollisions(p, v.radius);
+        }
+
+        if (Math.hypot(p.vx, p.vy) > 12) {
+          p.angle = Math.atan2(p.vy, p.vx);
+          const drain = isTurbo ? v.drainTurbo : v.drainMove;
+          state.resource = Math.max(0, state.resource - drain * dt);
+        } else if (v.resType === 'stamina') {
+          state.resource = Math.min(100, state.resource + 10 * dt);
+        }
+
+        // Камера плавно слідує за гравцем
+        state.cam.x += (p.x - state.cam.x) * Math.min(1, 9 * dt);
+        state.cam.y += (p.y - state.cam.y) * Math.min(1, 9 * dt);
+
+        // Хаби: безкоштовна енергія/заряд, платне пальне 1 ₴ / 1%
+        for (const hb of HUBS) {
+          if (dist(p.x, p.y, hb.x, hb.y) < 76) {
+            if (v.resType === 'fuel' && hb.kind === 'fuel') {
+              if (state.resource < 99.9) {
+                state.fuelFrac += 30 * dt;
+                while (state.fuelFrac >= 1 && state.resource < 100) {
+                  if (state.money >= FUEL_PRICE_PER_PCT) {
+                    state.money -= FUEL_PRICE_PER_PCT;
+                    state.resource = Math.min(100, state.resource + 1);
+                    state.fuelFrac -= 1;
+                  } else if (save.balance >= FUEL_PRICE_PER_PCT) {
+                    save.balance -= FUEL_PRICE_PER_PCT;
+                    state.resource = Math.min(100, state.resource + 1);
+                    state.fuelFrac -= 1;
+                  } else {
+                    state.fuelFrac = 0;
+                    if (state.fuelToastTimer <= 0) {
+                      state.fuelToastTimer = 2.2;
+                      showToast('Не вистачає грошей на пальне!');
+                    }
+                    break;
+                  }
+                }
+              }
+            } else if (v.resType !== 'fuel') {
+              state.resource = Math.min(100, state.resource + 42 * dt);
+            }
+          }
+        }
+
+        // Ями на дорогах
+        for (const hz of HAZARDS) {
+          if (dist(p.x, p.y, hz.x, hz.y) < hz.r + v.radius * 0.55) {
+            if (Math.hypot(p.vx, p.vy) > 95) {
+              loseLife('🕳️ Потрапив у яму! -1 життя', 'ЯМА! -1 ❤️');
+              if (!state.running) return;
+            }
+          }
+        }
+
+        // Самокатчики (небезпека -1 життя)
+        for (const sc of state.scooters) {
+          sc.x += sc.vx * dt;
+          sc.y += sc.vy * dt;
+          if (sc.horiz) {
+            if (sc.x < 160 || sc.x > RIVER_X - 160) { sc.vx *= -1; sc.angle = sc.vx > 0 ? 0 : Math.PI; }
+          } else {
+            if (sc.y < 160 || sc.y > WORLD_H - 160) { sc.vy *= -1; sc.angle = sc.vy > 0 ? Math.PI / 2 : -Math.PI / 2; }
+          }
+          if (dist(p.x, p.y, sc.x, sc.y) < 18 + v.radius) {
+            loseLife('💥 Зіткнення з самокатчиком! -1 життя', 'САМОКАТЧИК! -1 ❤️');
+            if (!state.running) return;
+          }
+        }
+
+        // Конкуренти на ШІ
+        for (const r of state.rivals) {
+          const dx = r.tx - r.x, dy = r.ty - r.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 35) {
+            r.tx = ROAD_X[Math.floor(Math.random() * ROAD_X.length)];
+            r.ty = ROAD_Y[Math.floor(Math.random() * ROAD_Y.length)];
+          } else {
+            r.vx = (dx / d) * r.speed;
+            r.vy = (dy / d) * r.speed;
+            r.x += r.vx * dt;
+            r.y += r.vy * dt;
+            r.angle = Math.atan2(r.vy, r.vx);
+            applyCollisions(r, 15);
+          }
+        }
+
+        // Підбір замовлень (макс. 2, строго в одній компанії)
+        for (let i = state.orders.length - 1; i >= 0; i--) {
+          const o = state.orders[i];
+          if (dist(p.x, p.y, o.x, o.y) < 42 + v.radius) {
+            if (p.activeOrders.length >= 2) { showToast('Максимум 2 замовлення одночасно!'); continue; }
+            if (p.activeOrders.length > 0 && o.type !== state.app) {
+              sfx.blocked();
+              showToast('Тільки одна компанія за раз!');
+              continue;
+            }
+            if (p.activeOrders.length === 0) state.app = o.type;
+            p.activeOrders.push({
+              id: o.id, type: o.type, reward: o.reward, distM: o.distM,
+              clientName: CLIENT_NAMES[Math.floor(Math.random() * CLIENT_NAMES.length)],
+              dropX: o.dropX, dropY: o.dropY
+            });
+            state.orders.splice(i, 1);
+            sfx.pickup();
+            updateAppBadge();
+            addPopup(p.x, p.y - 24, `ВЗЯТО: ${formatDist(o.distM)}`, o.type === 'bolt' ? COLORS.bolt : COLORS.glovo, 12.5);
+          }
+        }
+
+        // Доставка
+        for (let i = p.activeOrders.length - 1; i >= 0; i--) {
+          const ao = p.activeOrders[i];
+          if (dist(p.x, p.y, ao.dropX, ao.dropY) < 46 + v.radius) {
+            const earned = Math.round(ao.reward * (1 + (v.id === 'foot' ? clothes.tipBonus : 0)) * (1 + (state.combo - 1) * 0.18));
+            state.money += earned;
+            state.delivered += 1;
+            state.combo = Math.min(5, state.combo + 1);
+            state.maxCombo = Math.max(state.maxCombo, state.combo);
+            state.timeLeft = Math.min(SHIFT_DURATION, state.timeLeft + 8);
+            p.activeOrders.splice(i, 1);
+            sfx.deliver();
+            addPopup(p.x, p.y - 28, `+${earned} ₴`, '#2ce17b', 15);
+            updateAppBadge();
+          }
+        }
+
+        state.spawnTimer += dt;
+        if (state.spawnTimer > 3.2) { state.spawnTimer = 0; spawnOrder(); }
+
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          state.popups[i].y -= 28 * dt;
+          state.popups[i].life -= dt;
+          if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+        }
+
+        // Оновлюємо HUD
+        ui.money.textContent = `${state.money} ₴`;
+        ui.combo.textContent = `x${state.combo}`;
+        const m = Math.floor(state.timeLeft / 60);
+        const s = Math.floor(state.timeLeft % 60);
+        ui.time.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        ui.lives.textContent = '❤️'.repeat(Math.max(0, state.lives));
+        ui.resLabel.textContent = `${v.resLabel} ${Math.round(state.resource)}%`;
+        ui.resBar.style.width = `${Math.round(state.resource)}%`;
+        ui.resBar.style.background = state.resource < 22 ? '#ff4d6d' : v.resColor;
+        ui.vehicleLabel.textContent = v.name;
+
+        let html = `<div class="slot-card ${p.activeOrders.length ? state.app : 'empty'}"><b>Слоти: ${p.activeOrders.length}/2</b></div>`;
+        p.activeOrders.forEach((ao, idx) => {
+          const d = Math.round(dist(p.x, p.y, ao.dropX, ao.dropY));
+          html += `<div class="slot-card ${ao.type}">#${idx + 1} <b>${ao.clientName}</b> • ${formatDist(d)} • ${ao.reward}₴</div>`;
+        });
+        ui.slotsPanel.innerHTML = html;
+      }
+
+      // ============================================================
+      // 8. РЕНДЕР (ГАРАНТОВАНО КОНТРАСТНІ ДОРОГИ, БУДІВЛІ ТА КУР'ЄРИ)
+      // ============================================================
+      function drawCourier(x, y, angle, bagColor, vehicleId, isPlayer, speed, walkPhase) {
+        const clothColor = isPlayer ? CLOTHES[save.coatLevel].color : '#1e293b';
+        ctx.save();
+        ctx.translate(x, y);
+        if (isPlayer && state.hitCooldown > 0 && Math.floor(performance.now() / 100) % 2 === 0) {
+          ctx.globalAlpha = 0.4;
+        }
+        ctx.rotate(angle);
+
+        // Тінь
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.beginPath(); ctx.ellipse(-2, 4, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (vehicleId === 'car') {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-24, -13, 48, 26, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.roundRect(4, -10, 11, 20, 3); ctx.fill();
+          ctx.fillStyle = bagColor;
+          ctx.beginPath(); ctx.roundRect(-9, -7, 16, 14, 3); ctx.fill(); ctx.stroke();
+        } else {
+          if (vehicleId === 'bike' || vehicleId === 'ebike' || vehicleId === 'scooter' || vehicleId === 'moto') {
+            ctx.fillStyle = vehicleId === 'ebike' ? '#38bdf8' : vehicleId === 'scooter' ? '#fb923c' : '#334155';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(-18, -5, 36, 10, 4); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-16, -6, 9, 12);
+            ctx.fillRect(9, -6, 9, 12);
+          }
+
+          // Ноги (анімація кроків для пішого)
+          if (vehicleId === 'foot') {
+            const swing = speed > 15 ? Math.sin(walkPhase) * 6 : 0;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(swing, -6, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-swing, 6, 4.2, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Плечі кур'єра
+          ctx.fillStyle = clothColor;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-5, -10, 12, 20, 5); ctx.fill(); ctx.stroke();
+
+          // Голова
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(5, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          // Терморюкзак чітко НА СПИНІ (позаду голови)
+          ctx.fillStyle = bagColor;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.roundRect(-17, -9, 13, 18, 3); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const w = canvas.width, h = canvas.height;
+        const pal = SEASON_PALETTES[SEASON.id];
+        ctx.fillStyle = pal.ground;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        const sx = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+        const sy = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+        ctx.translate(Math.round(w / 2 - state.cam.x + sx), Math.round(h / 2 - state.cam.y + sy));
+
+        // 1. Парки
+        ctx.fillStyle = pal.park;
+        for (const pk of PARKS) {
+          ctx.beginPath(); ctx.roundRect(pk.x, pk.y, pk.w, pk.h, 18); ctx.fill();
+        }
+
+        // 2. Тротуари та проспекти
+        ctx.fillStyle = pal.sidewalk;
+        for (const rx of ROAD_X) ctx.fillRect(rx - ROAD_W / 2 - 18, 0, ROAD_W + 36, WORLD_H);
+        for (const ry of ROAD_Y) ctx.fillRect(0, ry - ROAD_W / 2 - 18, WORLD_W, ROAD_W + 36);
+
+        ctx.fillStyle = pal.road;
+        for (const rx of ROAD_X) ctx.fillRect(rx - ROAD_W / 2, 0, ROAD_W, WORLD_H);
+        for (const ry of ROAD_Y) ctx.fillRect(0, ry - ROAD_W / 2, WORLD_W, ROAD_W);
+
+        // Розмітка
+        ctx.strokeStyle = pal.stripe;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([22, 18]);
+        for (const rx of ROAD_X) {
+          ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, WORLD_H); ctx.stroke();
+        }
+        for (const ry of ROAD_Y) {
+          ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(WORLD_W, ry); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // 3. Дніпро та мости
+        ctx.fillStyle = pal.water;
+        ctx.fillRect(RIVER_X, 0, RIVER_W, WORLD_H);
+        ctx.fillStyle = pal.road;
+        for (const by of BRIDGES_Y) {
+          ctx.fillRect(RIVER_X - 10, by - ROAD_W / 2, RIVER_W + 20, ROAD_W);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(RIVER_X - 10, by - ROAD_W / 2, RIVER_W + 20, 8);
+          ctx.fillRect(RIVER_X - 10, by + ROAD_W / 2 - 8, RIVER_W + 20, 8);
+          ctx.fillStyle = pal.road;
+        }
+
+        // 4. Назви районів
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.font = '900 38px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        for (const d of DISTRICTS) ctx.fillText(d.name, d.x, d.y);
+
+        // 5. Контрастні 2.5D-будівлі
+        for (const b of BUILDINGS) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+          ctx.fillRect(b.x + 12, b.y + 14, b.w, b.h);
+          ctx.fillStyle = pal.bWall;
+          ctx.strokeStyle = pal.bEdge;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.bRoof;
+          ctx.beginPath(); ctx.roundRect(b.x + 12, b.y + 12, b.w - 24, b.h - 24, 6); ctx.fill();
+        }
+
+        // 6. Ями
+        for (const hz of HAZARDS) {
+          ctx.fillStyle = '#020617';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // 7. Хаби McDonald's / KFC / OKKO / WOG
+        for (const hb of HUBS) {
+          ctx.strokeStyle = hb.kind === 'fuel' ? 'rgba(251, 146, 60, 0.8)' : 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath(); ctx.arc(hb.x, hb.y, 76, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = hb.color;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(hb.x - 26, hb.y - 26, 52, 52, 13); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = hb.text;
+          ctx.font = '900 19px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(hb.icon, hb.x, hb.y + 6);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '800 12px Inter, sans-serif';
+          ctx.fillText(hb.name, hb.x, hb.y + 42);
+
+          if (hb.kind === 'fuel') {
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath(); ctx.roundRect(hb.x - 28, hb.y - 46, 56, 17, 6); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 10px Inter, sans-serif';
+            ctx.fillText('1₴/1%', hb.x, hb.y - 34);
+          }
+        }
+
+        // 8. Доступні замовлення
+        for (const o of state.orders) {
+          const col = o.type === 'bolt' ? COLORS.bolt : COLORS.glovo;
+          ctx.fillStyle = col;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(o.x, o.y, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(o.type === 'bolt' ? 'B' : 'G', o.x, o.y + 4);
+
+          const label = `${formatDist(o.distM)} • ${o.reward}₴`;
+          ctx.font = '800 10.5px Inter, sans-serif';
+          const lw = ctx.measureText(label).width + 12;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.beginPath(); ctx.roundRect(o.x - lw / 2, o.y - 38, lw, 18, 6); ctx.fill();
+          ctx.fillStyle = col;
+          ctx.fillText(label, o.x, o.y - 25);
+        }
+
+        // 9. Активні точки доставки та напрямні
+        const p = state.player;
+        p.activeOrders.forEach((ao, idx) => {
+          const col = ao.type === 'bolt' ? COLORS.bolt : COLORS.glovo;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ao.dropX, ao.dropY); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(ao.dropX, ao.dropY, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.font = '900 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`#${idx + 1}`, ao.dropX, ao.dropY + 4);
+        });
+
+        // 10. Самокатчики (небезпека -1 життя)
+        for (const sc of state.scooters) {
+          ctx.save();
+          ctx.translate(sc.x, sc.y);
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.rotate(sc.angle);
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(-14, -4, 28, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // 11. Конкуренти та гравець
+        const walkPhase = performance.now() * 0.015;
+        for (const r of state.rivals) {
+          drawCourier(r.x, r.y, r.angle, r.type === 'bolt' ? COLORS.bolt : COLORS.glovo, 'bike', false, Math.hypot(r.vx, r.vy), walkPhase);
+        }
+        drawCourier(p.x, p.y, p.angle, state.app === 'bolt' ? COLORS.bolt : COLORS.glovo, activeVehicle().id, true, Math.hypot(p.vx, p.vy), walkPhase);
+
+        // Нікнейм над кур'єром
+        ctx.font = '800 11px Inter, sans-serif';
+        const nw = Math.max(46, ctx.measureText(save.nickname).width + 12);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.beginPath(); ctx.roundRect(p.x - nw / 2, p.y - 44, nw, 18, 6); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.fillText(save.nickname, p.x, p.y - 31);
+
+        // Popups
+        for (const pop of state.popups) {
+          ctx.globalAlpha = Math.max(0, pop.life);
+          ctx.fillStyle = pop.color;
+          ctx.font = `900 ${pop.size}px Inter, sans-serif`;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+
+        // 12. Опади (поверх сцени)
+        if (weather.current.id !== 'clear') {
+          for (const d of state.drops) {
+            if (weather.current.id === 'rain') {
+              d.y += d.sp * 0.05; d.x -= d.sp * 0.01;
+              ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 4, d.y + 14); ctx.stroke();
+            } else {
+              d.y += d.sp * 0.018; d.x += Math.sin(performance.now() * 0.002 + d.r) * 0.5;
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+              ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+            }
+            if (d.y > h) { d.y = -10; d.x = Math.random() * w; }
+            if (d.x < -10) d.x = w + 10;
+          }
+        }
+
+        // 13. Міні-мапа у правому верхньому куті
+        const mm = isTouch ? 100 : 120;
+        const mx = w - mm - 8;
+        const my = 8;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(mx, my, mm, mm, 10); ctx.fill(); ctx.stroke();
+
+        const sc = mm / WORLD_W;
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(mx + RIVER_X * sc, my, RIVER_W * sc, mm);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+        ctx.lineWidth = 1;
+        for (const rx of ROAD_X) {
+          ctx.beginPath(); ctx.moveTo(mx + rx * sc, my); ctx.lineTo(mx + rx * sc, my + mm); ctx.stroke();
+        }
+        for (const ry of ROAD_Y) {
+          ctx.beginPath(); ctx.moveTo(mx, my + ry * sc); ctx.lineTo(mx + mm, my + ry * sc); ctx.stroke();
+        }
+        for (const o of state.orders) {
+          ctx.fillStyle = o.type === 'bolt' ? COLORS.bolt : COLORS.glovo;
+          ctx.beginPath(); ctx.arc(mx + o.x * sc, my + o.y * sc, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(mx + p.x * sc, my + p.y * sc, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      function loop(ts) {
+        if (!state.running || state.paused) return;
+        try {
+          const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+          state.lastTs = ts;
+          update(dt);
+          render();
+          if (state.running) state.rafId = requestAnimationFrame(loop);
+        } catch (err) {
+          console.error('loop error:', err);
+        }
+      }
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      // ============================================================
+      // 9. ПОДІЇ, РЕЄСТРАЦІЯ (НІК+ПАРОЛЬ) ТА GOOGLE-ВХІД
+      // ============================================================
+      function handleRegister() {
+        const nick = (ui.authNick.value || '').trim().slice(0, 20);
+        const pass = ui.authPass.value || '';
+        if (nick.length < 2) { showToast('Введіть нікнейм (мін. 2 символи)'); return; }
+        if (pass.length < 4) { showToast('Пароль має містити мін. 4 символи'); return; }
+        const key = 'nick_' + nick.toLowerCase();
+        const db = loadAccountsDB();
+        if (db[key]) { showToast('Такий нікнейм вже зайнято — натисніть «Увійти»'); return; }
+
+        db[key] = {
+          passwordHash: simpleHash(pass),
+          provider: 'Нік+Пароль',
+          nickname: nick,
+          progress: { ...save, nickname: nick },
+          updatedAt: Date.now()
+        };
+        saveAccountsDB(db);
+        currentUser = { key, nickname: nick, provider: 'Нік+Пароль' };
+        save.nickname = nick;
+        updateStartCard();
+        showToast(`Акаунт створено! Прогрес зберігається.`, '#16a34a');
+      }
+
+      function handleLogin() {
+        const nick = (ui.authNick.value || '').trim().slice(0, 20);
+        const pass = ui.authPass.value || '';
+        if (!nick || !pass) { showToast('Введіть нікнейм та пароль'); return; }
+        const key = 'nick_' + nick.toLowerCase();
+        const db = loadAccountsDB();
+        const acc = db[key];
+        if (!acc || acc.passwordHash !== simpleHash(pass)) {
+          showToast('Невірний нікнейм або пароль');
+          return;
+        }
+        currentUser = { key, nickname: acc.nickname || nick, provider: 'Нік+Пароль' };
+        save = { ...createDefaultProgress(currentUser.nickname), ...(acc.progress || {}) };
+        updateStartCard();
+        showToast(`З поверненням, ${save.nickname}!`, '#16a34a');
+      }
+
+      function handleGoogleLogin() {
+        // У повністю автономному HTML-файлі без налаштованого домену Google Popup може блокуватися
+        showToast('У Preview вхід через Google може блокуватися. Скористайтесь «Нікнейм + Пароль»!', '#0284c7');
+      }
+
+      function handleLogout() {
+        currentUser = null;
+        save = createDefaultProgress('Гість');
+        ui.authNick.value = '';
+        ui.authPass.value = '';
+        updateStartCard();
+        showToast('Ви вийшли в режим Гість (прогрес не зберігається)', '#ca8a04');
+      }
+
+      function attachEvents() {
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('keydown', e => {
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+          keys[e.code] = true;
+          if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat) switchApp();
+        });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        ui.appBadge.addEventListener('click', switchApp);
+        ui.switchBtn.addEventListener('click', switchApp);
+        ui.muteBtn.addEventListener('click', () => { sfx.muted = !sfx.muted; ui.muteBtn.textContent = sfx.muted ? '🔇' : '🔊'; });
+        ui.playBtn.addEventListener('click', startShift);
+
+        ui.garageBtn.addEventListener('click', () => {
+          state.paused = true; ui.touchControls.style.display = 'none';
+          ui.endStatsGrid.style.display = 'none'; ui.endNickLine.style.display = 'none';
+          ui.garageBadge.textContent = 'Гараж та Магазин';
+          ui.garageTitle.textContent = "Покращення кур'єра";
+          ui.closeGarageBtn.textContent = 'ПОВЕРНУТИСЯ В ГРУ ▶';
+          renderGarage(); ui.garageOverlay.classList.remove('hidden');
+        });
+
+        ui.openGarageStart.addEventListener('click', () => {
+          ui.endStatsGrid.style.display = 'none'; ui.endNickLine.style.display = 'none';
+          ui.garageBadge.textContent = 'Гараж та Магазин';
+          ui.garageTitle.textContent = "Покращення кур'єра";
+          ui.closeGarageBtn.textContent = 'ЗАКРИТИ';
+          renderGarage(); ui.garageOverlay.classList.remove('hidden');
+        });
+
+        ui.closeGarageBtn.addEventListener('click', () => {
+          ui.garageOverlay.classList.add('hidden');
+          if (state.running) {
+            state.paused = false; ui.touchControls.style.display = isTouch ? 'block' : 'none';
+            state.lastTs = performance.now(); state.rafId = requestAnimationFrame(loop);
+          } else if (ui.endStatsGrid.style.display === 'grid') {
+            startShift();
+          }
+        });
+
+        const openProf = () => {
+          if (state.running) state.paused = true;
+          ui.touchControls.style.display = 'none';
+          updateAccountBadges();
+          ui.profileOverlay.classList.remove('hidden');
+        };
+        ui.profileBtn.addEventListener('click', openProf);
+        ui.openProfileStart.addEventListener('click', openProf);
+        ui.btnCloseProfile.addEventListener('click', () => {
+          ui.profileOverlay.classList.add('hidden');
+          if (state.running) {
+            state.paused = false; ui.touchControls.style.display = isTouch ? 'block' : 'none';
+            state.lastTs = performance.now(); state.rafId = requestAnimationFrame(loop);
+          }
+        });
+
+        ui.btnAuthRegister.addEventListener('click', handleRegister);
+        ui.btnAuthLogin.addEventListener('click', handleLogin);
+        ui.btnAuthGoogle.addEventListener('click', handleGoogleLogin);
+        ui.btnAuthLogout.addEventListener('click', handleLogout);
+
+        // Сенсорний джойстик
+        ui.joystickZone.addEventListener('touchstart', e => {
+          sfx.unlock(); e.preventDefault();
+          const t = e.changedTouches[0]; const r = ui.joystickZone.getBoundingClientRect();
+          joy.active = true; joy.id = t.identifier; joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
+        }, { passive: false });
+        ui.joystickZone.addEventListener('touchmove', e => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier === joy.id) {
+              let dx = t.clientX - joy.cx, dy = t.clientY - joy.cy;
+              const d = Math.hypot(dx, dy);
+              if (d > 40) { dx = (dx / d) * 40; dy = (dy / d) * 40; }
+              joy.dx = dx / 40; joy.dy = dy / 40;
+              ui.joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            }
+          }
+        }, { passive: false });
+        const stopJoy = () => { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; ui.joystickKnob.style.transform = 'translate(0,0)'; };
+        ui.joystickZone.addEventListener('touchend', stopJoy);
+        ui.joystickZone.addEventListener('touchcancel', stopJoy);
+        ui.turboBtn.addEventListener('touchstart', e => { e.preventDefault(); joy.turbo = true; }, { passive: false });
+        ui.turboBtn.addEventListener('touchend', () => { joy.turbo = false; });
+      }
+
+      // Запуск із захистом try/catch
+      try {
+        buildWorld();
+        resizeCanvas();
+        initWeatherDrops();
+        populateWeatherButtons();
+        updateStartCard();
+        attachEvents();
+        render();
+      } catch (err) {
+        console.error('Init error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
